@@ -16,7 +16,18 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["apple-touch-icon.png", "favicon.svg"],
-      workbox: { globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp}"] },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp}"],
+        // Le lecteur d'étiquettes est lourd : gardé hors ligne après la première photo.
+        globIgnores: ["**/tesseract-core*", "**/worker.min*"],
+        runtimeCaching: [
+          {
+            urlPattern: /\/(assets\/(tesseract-core|worker\.min)|ocr\/)/,
+            handler: "CacheFirst",
+            options: { cacheName: "lecteur", expiration: { maxEntries: 6 } },
+          },
+        ],
+      },
       manifest: {
         name: "ILVINO",
         short_name: "ILVINO",

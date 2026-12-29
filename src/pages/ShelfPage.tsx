@@ -5,6 +5,7 @@ import { Bottle } from "@/components/Bottle"
 import { shelfClip } from "@/components/shelfRect"
 import { Button } from "@/components/ui/button"
 import { layout } from "@/lib/cellar"
+import { sheetOf, VERDICTS } from "@/lib/sheet"
 import { back, go } from "@/lib/router"
 import { bottlesLabel, themeLabel, type Cellar, type Wine } from "@/lib/wine"
 
@@ -86,6 +87,7 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
                   <span className="mt-[max(4.5rem,9dvh)] block max-w-[clamp(6.75rem,min(35vw,15.5dvh),11rem)] text-center text-[15px] leading-snug">
                     <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{wine.name}</span>
                     <span className="block text-muted-foreground tabular-nums">{[wine.vintage, count > 1 && `× ${count}`].filter(Boolean).join("  ")}</span>
+                    <Status wine={wine} />
                   </span>
                 </button>
               </motion.li>
@@ -96,4 +98,9 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
       </div>
     </motion.main>
   )
+}
+
+function Status({ wine }: { wine: Wine }) {
+  const { verdict } = sheetOf(wine)
+  return verdict && <span className={verdict === "vite" ? "block text-[#ff9f0a]" : "block text-muted-foreground"}>{VERDICTS[verdict]}</span>
 }

@@ -1,9 +1,10 @@
 import { Camera, ChevronDown } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { AppellationField } from "@/components/AppellationField"
 import { Field, Stepper } from "@/components/Field"
 import { Page } from "@/components/Page"
+import { ScanCard } from "@/components/ScanCard"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
@@ -11,10 +12,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { findAppellation, REGIONS } from "@/data/appellations"
 import { freeSlots, place, resize } from "@/lib/cellar"
+import type { Reading } from "@/lib/label"
 import { shrink } from "@/lib/photo"
 import { back, go } from "@/lib/router"
+import { scan } from "@/lib/scan"
 import { deleteWine, saveWine } from "@/lib/store"
 import { usePhoto } from "@/lib/usePhoto"
+import { cn } from "@/lib/utils"
 import { COLORS, FORMATS, FRANCE, themeLabel, today, type Cellar, type Color, type Wine } from "@/lib/wine"
 
 const blank = (): Wine => ({
@@ -32,6 +36,9 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
   const [newPhoto, setNewPhoto] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [reading, setReading] = useState<Reading | "busy" | "failed" | null>(null)
+  // Une nouvelle photo rend caduque la lecture précédente.
+  const turn = useRef(0)
   const storedPhoto = usePhoto(w.photoId)
   const photo = newPhoto ?? storedPhoto
 
@@ -41,6 +48,29 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
 
   const target = wine ? undefined : place(draft, 1, cellar, freeSlots(cellar, wines))[0]
   const shelf = cellar.shelves.find((s) => s.id === target)
+
+  async function scanLabel(file: File) {
+    const mine = ++turn.current
+    setReading("busy")
+    const [picture, read] = await Promise.allSettled([shrink(file), scan(file)])
+    if (mine !== turn.current) return
+    if (picture.status === "rejected") {
+      setReading(null)
+      return void toast("Cette image ne peut pas être lue.")
+    }
+    setNewPhoto(picture.value)
+    if (read.status === "rejected") return setReading("failed")
+    const r = read.value
+    const abroad = Boolean(r.country) && r.country !== FRANCE
+    setReading(r.name || r.appellation || r.vintage ? r : "failed")
+    setErrors({})
+    setForeign(abroad)
+    setVintage(r.vintage?.toString() ?? "")
+    set({
+      name: r.name, producer: r.producer, appellation: r.appellation, region: r.region,
+      country: abroad ? r.country : FRANCE, color: r.color ?? findAppellation(r.appellation)?.colors[0] ?? "rouge", sheet: r.sheet,
+    })
+  }
 
   function validate() {
     const e: Record<string, string> = {}
@@ -72,6 +102,10 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
       price: price ? Number(price.replace(",", ".")) : null,
       photoId,
     }
+    // Des conseils écrits pour un autre vin ne valent plus rien.
+    const source = typeof reading === "object" && reading ? reading : wine
+    const same = source && (["name", "vintage", "appellation", "color"] as const).every((k) => source[k] === clean[k])
+    if (!same) delete clean.sheet
     try {
       const saved = resize(clean, count, cellar, wines)
       await saveWine(saved, newPhoto ? { id: photoId, url: newPhoto } : undefined)
@@ -96,14 +130,26 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     })
   }
 
+  const scanned = typeof reading === "object" && reading !== null
+
   const err = (id: string) => ({ "aria-invalid": !!errors[id], "aria-describedby": errors[id] ? `${id}-error` : undefined })
 
   return (
     <Page title={wine ? "Modifier le vin" : "Nouvelle bouteille"}>
-      <form onSubmit={submit} noValidate className="space-y-6">
+      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} />}
+      <form onSubmit={submit} noValidate className="space-y-6" inert={reading === "busy"}>
         <Field label="Nom du vin" htmlFor="name" error={errors.name}>
           <Input id="name" autoComplete="off" value={w.name} onChange={(e) => set({ name: e.target.value })} {...err("name")} />
         </Field>
+
+        <div className="grid grid-cols-2 gap-6">
+          <Field label="Millésime" htmlFor="vintage" error={errors.vintage}>
+            <Input id="vintage" inputMode="numeric" maxLength={4} autoComplete="off" value={vintage} onChange={(e) => setVintage(e.target.value.replace(/\D/g, ""))} {...err("vintage")} />
+          </Field>
+          <Field label="Quantité">
+            <Stepper label="Quantité" value={count} min={1} max={144} onChange={setCount} />
+          </Field>
+        </div>
 
         {foreign ? (
           <>
@@ -155,23 +201,14 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
           {foreign ? "C'est un vin français" : "C'est un vin étranger"}
         </button>
 
-        <Field label="Producteur" htmlFor="producer">
-          <Input id="producer" autoComplete="off" value={w.producer} onChange={(e) => set({ producer: e.target.value })} />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-6">
-          <Field label="Millésime" htmlFor="vintage" error={errors.vintage}>
-            <Input id="vintage" inputMode="numeric" maxLength={4} autoComplete="off" value={vintage} onChange={(e) => setVintage(e.target.value.replace(/\D/g, ""))} {...err("vintage")} />
-          </Field>
-          <Field label="Quantité">
-            <Stepper label="Quantité" value={count} min={1} max={144} onChange={setCount} />
-          </Field>
-        </div>
-
         <Field label="Type">
           <ToggleGroup type="single" variant="outline" aria-label="Type de vin" value={w.color} onValueChange={(c) => c && set({ color: c as Color })}>
             {COLORS.map((c) => <ToggleGroupItem key={c.id} value={c.id}>{c.one}</ToggleGroupItem>)}
           </ToggleGroup>
+        </Field>
+
+        <Field label="Producteur" htmlFor="producer">
+          <Input id="producer" autoComplete="off" value={w.producer} onChange={(e) => set({ producer: e.target.value })} />
         </Field>
 
         <Collapsible defaultOpen={Boolean(errors.price)}>
@@ -218,8 +255,8 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
           </CollapsibleContent>
         </Collapsible>
 
-        <div className="space-y-3 pt-2">
-          <Button type="submit" size="lg" className="w-full" disabled={busy}>
+        <div className={cn("space-y-3 pt-2", scanned && "sticky bottom-0 z-20 -mx-1 bg-linear-to-t from-background from-75% px-1 pt-6 pb-[calc(1rem+env(safe-area-inset-bottom))]")}>
+          <Button type="submit" size="lg" className="w-full" disabled={busy || reading === "busy"}>
             {wine ? "Enregistrer" : shelf ? `Ranger sur l'étagère ${themeLabel(shelf.theme)}` : "Ajouter à la cave"}
           </Button>
           {wine && (

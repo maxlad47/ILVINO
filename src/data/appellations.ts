@@ -50,7 +50,7 @@ export const APPELLATIONS: Appellation[] = Object.entries(RAW).flatMap(([region,
 
 export const REGIONS = Object.keys(RAW)
 
-const normalize = (s: string) =>
+export const normalize = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

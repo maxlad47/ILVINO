@@ -3,6 +3,7 @@ import { motion } from "motion/react"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Bottle } from "@/components/Bottle"
+import { SheetPanel, VerdictCard } from "@/components/SheetPanel"
 import { TastingSheet, type TastingInput } from "@/components/TastingSheet"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -75,8 +76,8 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
       <Button variant="ghost" size="icon" className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 glass lg:top-8 lg:right-8" aria-label="Reposer la bouteille" onClick={() => back(`/etagere/${shelfId}`)}>
         <X className="!size-6" />
       </Button>
-      <div className="relative mx-auto grid max-w-5xl px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[2fr_3fr] lg:items-center lg:gap-16 lg:py-12">
-        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(44vw,15.5dvh)] lg:w-[min(17rem,21dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
+      <div className="relative mx-auto grid max-w-5xl px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-16 lg:py-16">
+        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(44vw,15.5dvh)] lg:sticky lg:top-16 lg:w-[min(17rem,21dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
           <Bottle wine={wine} className="reflet" />
         </motion.div>
 
@@ -84,11 +85,14 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
           <h1 ref={title} tabIndex={-1} className="mt-14 text-center text-[2.125rem] leading-[1.08] outline-none [overflow-wrap:anywhere] lg:mt-0 lg:text-left lg:text-6xl">
             {wine.name} {wine.vintage && <span className="font-normal text-muted-foreground">{wine.vintage}</span>}
           </h1>
+          <VerdictCard wine={wine} />
           <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button onClick={() => setDrinking(true)}>Marquer comme bue</Button>
             <Button variant="outline" onClick={() => go(`/modifier/${wine.id}`)}>Modifier</Button>
           </div>
-          <dl className="mt-9 rounded-3xl bg-[#1c1c1e]/80 px-5">
+          <SheetPanel wine={wine} />
+          <h2 className="mt-10 mb-3 text-xl">Ta bouteille</h2>
+          <dl className="rounded-3xl bg-[#1c1c1e]/80 px-5">
             {facts.filter(([, v]) => v).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-6 border-b py-3.5">
                 <dt className="text-muted-foreground">{k}</dt>

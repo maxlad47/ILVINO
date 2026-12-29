@@ -1,0 +1,60 @@
+import { Camera, Images, LoaderCircle } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
+import type { Reading } from "@/lib/label"
+import { cn } from "@/lib/utils"
+
+type Props = { state: Reading | "busy" | "failed" | null; photo: string | null; onPhoto: (file: File) => void }
+
+/** Photographier l'étiquette remplit la fiche. */
+export function ScanCard({ state, photo, onPhoto }: Props) {
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ""
+    if (file) onPhoto(file)
+  }
+  const focus = "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ring"
+  const found = typeof state === "object" && state
+  const missing = found ? [!found.name && "le nom", !found.appellation && "l'appellation", !found.vintage && "le millésime", !found.color && "la couleur"].filter(Boolean) : []
+
+  if (state === "busy")
+    return (
+      <div role="status" className="mb-8 flex items-center gap-4 rounded-3xl bg-card p-5">
+        <LoaderCircle className="size-6 animate-spin motion-reduce:animate-none" />
+        Je lis l'étiquette…
+      </div>
+    )
+
+  if (state)
+    return (
+      <div className="mb-8 flex items-center gap-4 rounded-3xl bg-card p-4">
+        {photo && <img src={photo} alt="Photo de l'étiquette" className="h-24 w-18 shrink-0 rounded-xl object-cover" />}
+        <div className="min-w-0 space-y-2">
+          <p role="status">
+            {!found
+              ? "Je n'ai pas réussi à lire. Rapproche-toi de l'étiquette, bien éclairée."
+              : missing.length
+                ? `Il me manque ${new Intl.ListFormat("fr").format(missing as string[])}. Vérifie le reste.`
+                : "Tout est rempli, vérifie et range."}
+          </p>
+          <label className={cn("inline-flex min-h-11 items-center gap-2 rounded-full text-muted-foreground hover:text-foreground", focus)}>
+            <Camera className="size-5" /> Reprendre la photo
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
+          </label>
+        </div>
+      </div>
+    )
+
+  return (
+    <div className="mb-10">
+      <label className={buttonVariants({ size: "lg", className: cn("h-16 w-full text-lg", focus) })}>
+        <Camera className="!size-6" /> Photographier l'étiquette
+        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
+      </label>
+      <label className={buttonVariants({ variant: "ghost", className: cn("mt-2 w-full", focus) })}>
+        <Images /> Choisir une photo
+        <input type="file" accept="image/*" className="sr-only" onChange={pick} />
+      </label>
+      <p className="mt-6 border-t pt-6 text-muted-foreground">Ou remplis à la main. Seul le nom est obligatoire.</p>
+    </div>
+  )
+}

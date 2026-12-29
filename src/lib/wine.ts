@@ -1,3 +1,5 @@
+import type { Sheet } from "./sheet"
+
 export type Color = "rouge" | "blanc" | "rose" | "bulles" | "moelleux"
 
 export const COLORS: { id: Color; one: string; many: string }[] = [
@@ -30,6 +32,7 @@ export type Wine = {
   boughtFrom: string
   photoId: string
   createdAt: number
+  sheet?: Sheet
 }
 
 export type Tasting = {
