@@ -8,31 +8,32 @@ type Props = { cellar: Cellar; layout: Layout; onOpen?: (shelfId: string, rect: 
 export function Cabinet({ cellar, layout, onOpen }: Props) {
   return (
     <div
-      className="mx-auto w-full rounded-[18px] bg-gradient-to-b from-[#3a3735] to-[#1b1918] p-2 shadow-[0_24px_48px_-20px_rgb(40_20_20/.55)] sm:p-2.5"
-      style={{ maxWidth: cellar.cols * 76 + 56 }}
+      className="mx-auto w-full rounded-[14px] bg-[linear-gradient(135deg,#34302d,#0e0c0b_30%,#191615_65%,#050404)] p-2.5 shadow-[0_0_0_1px_#000,inset_0_0_0_1px_rgb(255_235_200/.16),0_40px_60px_-12px_rgb(0_0_0/.9),0_10px_24px_rgb(0_0_0/.7)] sm:p-3"
+      style={{ maxWidth: cellar.cols * 78 + 60 }}
     >
-      <div className="cave-interior relative overflow-hidden rounded-xl px-2.5 pt-3 pb-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/.07),inset_0_0_40px_#000] sm:px-4">
-        <div className="absolute inset-x-6 top-0 h-[3px] rounded-full bg-[#ffe3b8] opacity-80 blur-[2px]" />
+      <div className="cave-interior relative overflow-hidden rounded-[6px] px-2.5 pt-3 pb-3 shadow-[0_0_0_1.5px_#b88d4d,0_0_0_2.5px_#2a1a08] sm:px-4">
+        <div className="absolute inset-0 shadow-[inset_0_0_36px_6px_rgb(0_0_0/.8)]" />
+        <div className="absolute inset-x-3 top-0 h-[2px] bg-[#fff0d0] shadow-[0_0_14px_4px_rgb(255_196_110/.75)]" />
         {cellar.shelves.map((shelf) => {
           const slots = layout.shelves.get(shelf.id) ?? []
           const label = themeLabel(shelf.theme)
           const content = (
             <>
               <span
-                className="grid items-end px-1 transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-active:scale-[1.02]"
+                className="grid items-end bg-[radial-gradient(65%_100%_at_50%_0%,rgb(255_178_92/.2),transparent)] px-1 pt-4 transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-active:scale-[1.02]"
                 style={{ gridTemplateColumns: `repeat(${cellar.cols}, minmax(0, 1fr))`, columnGap: "4%" }}
               >
                 {Array.from({ length: cellar.cols }, (_, i) =>
                   slots[i] ? <BottleEnd key={slots[i].key} color={slots[i].wine.color} /> : <EmptySlot key={i} />,
                 )}
               </span>
-              <span className="wood -mt-px flex h-7 items-center justify-between rounded-[3px] px-2.5 text-[13px] leading-5 font-semibold text-[#1d120a]">
-                <span className="truncate">{label}</span>
-                <span className="tabular-nums">{slots.length || ""}</span>
+              <span className="wood relative -mt-px flex h-8 items-center justify-between rounded-[2px] px-2">
+                <span className="brass truncate rounded-[3px] px-2.5 text-[13px] leading-5 font-semibold">{label}</span>
+                <span className="pr-1 text-sm font-medium text-[#f7e6c8] tabular-nums [text-shadow:0_1px_2px_#000]">{slots.length || ""}</span>
               </span>
             </>
           )
-          const box = "group mt-2 block w-full text-left"
+          const box = "group relative block w-full text-left"
           return onOpen ? (
             <button
               key={shelf.id}
@@ -49,7 +50,7 @@ export function Cabinet({ cellar, layout, onOpen }: Props) {
             </div>
           )
         })}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(112deg,transparent_18%,rgb(255_255_255/.055)_18.2%_34%,transparent_34.2%_40%,rgb(255_255_255/.035)_40.2%_45%,transparent_45.2%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(112deg,transparent_18%,rgb(255_244_225/.05)_18.2%_34%,transparent_34.2%_40%,rgb(255_255_255/.035)_40.2%_45%,transparent_45.2%)]" />
       </div>
     </div>
   )

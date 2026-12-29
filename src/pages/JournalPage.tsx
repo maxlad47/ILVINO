@@ -16,7 +16,7 @@ export function JournalPage({ tastings }: { tastings: Tasting[] }) {
             <li key={t.id} className="border-b">
               <button type="button" onClick={() => setOpen(t)} className="flex w-full items-start gap-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-ring">
                 <span className="w-18 shrink-0 font-display text-4xl leading-none text-primary tabular-nums">
-                  {t.score?.toLocaleString("fr-FR") ?? <span className="text-input">–</span>}
+                  {t.score?.toLocaleString("fr-FR") ?? <span className="text-muted-foreground">–</span>}
                   {t.score !== null && <span className="sr-only"> sur 20</span>}
                 </span>
                 <span className="min-w-0 flex-1">

@@ -71,12 +71,14 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
       className="fixed inset-0 z-40 overflow-y-auto overscroll-contain"
       exit={{ pointerEvents: "none" }}
     >
-      <motion.div className="fixed inset-0 bg-background" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28 }} />
+      <motion.div className="wall fixed inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28 }}>
+        <div className="absolute inset-0 bg-[radial-gradient(60%_42%_at_50%_24%,rgb(18_12_9/.25),rgb(18_12_9/.9)_100%)] lg:bg-[radial-gradient(38%_70%_at_27%_48%,rgb(18_12_9/.2),rgb(18_12_9/.92)_100%)]" />
+      </motion.div>
       <Button variant="ghost" size="icon" className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 bg-background/80 lg:top-8 lg:right-8" aria-label="Reposer la bouteille" onClick={() => back(`/etagere/${shelfId}`)}>
         <X className="!size-6" />
       </Button>
       <div className="relative mx-auto grid max-w-5xl px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[2fr_3fr] lg:items-center lg:gap-16 lg:py-12">
-        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(38vw,13.5dvh)] drop-shadow-[0_18px_18px_rgb(50_20_20/.28)] lg:w-[min(15rem,22dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
+        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(42vw,14.5dvh)] drop-shadow-[0_22px_22px_rgb(0_0_0/.8)] lg:w-[min(15rem,22dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
           <Bottle wine={wine} />
         </motion.div>
 

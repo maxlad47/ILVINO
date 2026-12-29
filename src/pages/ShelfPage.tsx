@@ -34,7 +34,7 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
 
   return (
     <motion.main
-      className="cave-interior fixed inset-0 z-30 flex flex-col text-cave-text"
+      className="cave-interior fixed inset-0 z-30 flex flex-col text-foreground"
       inert={covered}
       initial={reduced ? { opacity: 0 } : closed}
       animate={reduced ? { opacity: 1 } : open}
@@ -44,9 +44,9 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
       <header className="mx-auto flex w-full max-w-6xl items-start justify-between px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:px-8 lg:pt-10">
         <div>
           <h1 ref={title} tabIndex={-1} className="font-display text-4xl leading-tight outline-none lg:text-5xl">{label}</h1>
-          <p className="mt-1 text-cave-muted">{bottlesLabel(slots.length)}</p>
+          <p className="mt-1 text-muted-foreground">{bottlesLabel(slots.length)}</p>
         </div>
-        <Button variant="ghost" size="icon" className="-mr-2 hover:bg-white/10 hover:text-cave-text focus-visible:outline-[#ffe3b8]" aria-label="Fermer l'étagère" onClick={() => back()}>
+        <Button variant="ghost" size="icon" className="-mr-2 hover:bg-white/10" aria-label="Fermer l'étagère" onClick={() => back()}>
           <X className="!size-6" />
         </Button>
       </header>
@@ -54,9 +54,9 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
       <div className="flex min-h-0 flex-1 flex-col justify-end lg:justify-center">
         {groups.size === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-            <p className="text-lg text-cave-muted">Cette étagère est vide.</p>
+            <p className="text-lg text-muted-foreground">Cette étagère est vide.</p>
             {id !== TRAY && (
-              <Button className="bg-cave-text text-cave hover:bg-white" onClick={() => go("/ajouter")}>
+              <Button onClick={() => go("/ajouter")}>
                 Ajouter une bouteille
               </Button>
             )}
@@ -80,16 +80,16 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
                   onClick={() => go(`/etagere/${id}/${wine.id}`)}
                   className="block rounded-lg outline-offset-4 transition-transform duration-300 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-[#ffe3b8]"
                 >
-                  <span className="mb-3 block h-6 text-center text-cave-muted tabular-nums">{count > 1 ? `× ${count}` : ""}</span>
+                  <span className="mb-3 block h-6 text-center text-muted-foreground tabular-nums">{count > 1 ? `× ${count}` : ""}</span>
                   <motion.div layoutId={`bottle-${wine.id}`}>
-                    <Bottle wine={wine} className="w-[clamp(6.5rem,min(31vw,14.5dvh),9.5rem)]" />
+                    <Bottle wine={wine} className="drop-shadow-[0_6px_10px_rgb(0_0_0/.75)] w-[clamp(6.5rem,min(31vw,14.5dvh),9.5rem)]" />
                   </motion.div>
                 </button>
               </motion.li>
             ))}
           </motion.ul>
         )}
-        <div className="wood relative h-10 shrink-0 lg:h-12" />
+        <div className="wood relative h-11 shrink-0 lg:h-13" />
         <div className="h-[calc(12dvh+env(safe-area-inset-bottom))] shrink-0 lg:h-0" />
       </div>
     </motion.main>

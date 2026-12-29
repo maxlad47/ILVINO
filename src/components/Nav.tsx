@@ -14,7 +14,7 @@ export function Nav({ route }: { route: string }) {
   return (
     <nav
       aria-label="Principale"
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-[#5b442f] bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:top-0 lg:bottom-auto lg:border-t-0 lg:border-b lg:pb-0"
     >
       <div className="mx-auto flex h-16 max-w-xl items-center gap-1 px-3 lg:h-18 lg:max-w-6xl lg:px-8">
         <span className="mr-8 hidden font-display text-2xl lg:block">ILVINO</span>

@@ -21,7 +21,7 @@ export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] })
           <span className="pl-1 font-display text-[1.7rem] leading-none">ILVINO</span>
           <Shortcuts />
         </div>
-        <h1 className="mt-3 pl-1 text-base text-muted-foreground lg:mt-0 lg:pl-0 lg:font-display lg:text-5xl lg:leading-[1.08] lg:text-foreground">
+        <h1 className="mt-3 pl-1 text-base text-foreground/85 lg:mt-0 lg:pl-0 lg:font-display lg:text-5xl lg:leading-[1.08] lg:text-foreground">
           {bottlesLabel(l.total)}
           <span className="lg:mt-3 lg:block lg:font-sans lg:text-lg lg:text-muted-foreground">
             <span className="lg:hidden">, </span>
