@@ -1,0 +1,97 @@
+import { X } from "lucide-react"
+import { motion, useReducedMotion } from "motion/react"
+import { useEffect, useRef } from "react"
+import { Bottle } from "@/components/Bottle"
+import { shelfClip } from "@/components/shelfRect"
+import { Button } from "@/components/ui/button"
+import { layout } from "@/lib/cellar"
+import { back, go } from "@/lib/router"
+import { bottlesLabel, themeLabel, type Cellar, type Wine } from "@/lib/wine"
+
+export const TRAY = "a-ranger"
+
+/** L'étagère tirée vers soi : chaque vin debout, une fois, avec son nombre de bouteilles. */
+export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: Cellar; wines: Wine[]; covered: boolean }) {
+  const reduced = useReducedMotion()
+  const closed = { clipPath: shelfClip() }
+  const open = { clipPath: "inset(0px 0px 0px 0px round 0px)" }
+  const title = useRef<HTMLHeadingElement>(null)
+
+  const l = layout(cellar, wines)
+  const slots = id === TRAY ? l.tray : (l.shelves.get(id) ?? [])
+  const shelf = cellar.shelves.find((s) => s.id === id)
+  const label = shelf ? themeLabel(shelf.theme) : "À ranger"
+  const groups = new Map<string, { wine: Wine; count: number }>()
+  for (const { wine } of slots) groups.set(wine.id, { wine, count: (groups.get(wine.id)?.count ?? 0) + 1 })
+
+  useEffect(() => title.current?.focus(), [])
+  useEffect(() => {
+    if (covered) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && back()
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [covered])
+
+  return (
+    <motion.main
+      className="cave-interior fixed inset-0 z-30 flex flex-col text-cave-text"
+      inert={covered}
+      initial={reduced ? { opacity: 0 } : closed}
+      animate={reduced ? { opacity: 1 } : open}
+      exit={reduced ? { opacity: 0 } : closed}
+      transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <header className="mx-auto flex w-full max-w-6xl items-start justify-between px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:px-8 lg:pt-10">
+        <div>
+          <h1 ref={title} tabIndex={-1} className="font-display text-4xl leading-tight outline-none lg:text-5xl">{label}</h1>
+          <p className="mt-1 text-cave-muted">{bottlesLabel(slots.length)}</p>
+        </div>
+        <Button variant="ghost" size="icon" className="-mr-2 hover:bg-white/10 hover:text-cave-text focus-visible:outline-[#ffe3b8]" aria-label="Fermer l'étagère" onClick={() => back()}>
+          <X className="!size-6" />
+        </Button>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col justify-end lg:justify-center">
+        {groups.size === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
+            <p className="text-lg text-cave-muted">Cette étagère est vide.</p>
+            {id !== TRAY && (
+              <Button className="bg-cave-text text-cave hover:bg-white" onClick={() => go("/ajouter")}>
+                Ajouter une bouteille
+              </Button>
+            )}
+          </div>
+        ) : (
+          <motion.ul
+            layoutScroll
+            className="flex snap-x snap-mandatory scroll-px-6 items-end gap-7 overflow-x-auto px-6 pt-6 [scrollbar-width:none] sm:gap-10 lg:px-8 [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
+          >
+            {[...groups.values()].map(({ wine, count }, i) => (
+              <motion.li
+                key={wine.id}
+                className="shrink-0 snap-start"
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.12 + Math.min(i, 6) * 0.04, type: "spring", stiffness: 260, damping: 26 }}
+              >
+                <button
+                  type="button"
+                  aria-label={`${wine.name}${wine.vintage ? ` ${wine.vintage}` : ""}, ${bottlesLabel(count).toLowerCase()}`}
+                  onClick={() => go(`/etagere/${id}/${wine.id}`)}
+                  className="block rounded-lg outline-offset-4 transition-transform duration-300 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-[#ffe3b8]"
+                >
+                  <span className="mb-3 block h-6 text-center text-cave-muted tabular-nums">{count > 1 ? `× ${count}` : ""}</span>
+                  <motion.div layoutId={`bottle-${wine.id}`}>
+                    <Bottle wine={wine} className="w-[clamp(6.5rem,min(31vw,14.5dvh),9.5rem)]" />
+                  </motion.div>
+                </button>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+        <div className="wood relative h-10 shrink-0 lg:h-12" />
+        <div className="h-[calc(12dvh+env(safe-area-inset-bottom))] shrink-0 lg:h-0" />
+      </div>
+    </motion.main>
+  )
+}
