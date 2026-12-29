@@ -8,7 +8,7 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 2**, Ma cave (meuble, étagères, ajout, dégustation, journal) : fait
 - **Étape 3**, fiche bouteille et statut à garder / à boire / à boire vite : fait
 - Étape 4, carte de France et grandes familles
-- **Étape 5**, lecture d'étiquette : fait sur l'appareil, version IA à activer (voir plus bas)
+- **Étape 5**, lecture d'étiquette : fait, sur l'appareil ou avec l'IA de l'utilisateur
 - Étape 6, guide d'achat et alerte d'apogée
 
 ## Développer
@@ -28,7 +28,8 @@ npm run build
 - `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.
 - `src/lib/sync.ts` échange avec Supabase : la modification la plus récente gagne.
 - `src/data/guide.ts` donne les repères de garde, service, arômes et accords par appellation.
-- `src/lib/scan.ts` lit une étiquette : par l'IA si le compte est connecté, sinon sur l'appareil (Tesseract).
+- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract). `src/lib/ask.ts` partage la photo et une question
+  à l'appli d'IA de l'utilisateur (ChatGPT…), puis relit sa réponse collée. Aucune clé, aucun coût.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)
@@ -44,16 +45,5 @@ npm run build
 3. Authentication > Users > Add user : créer son compte (e-mail, mot de passe) en cochant « Auto Confirm User ».
    Puis couper les inscriptions dans Authentication > Sign In / Providers.
 4. Mettre l'URL du projet et la clé publique dans `src/config.ts`.
-
-## Activer la lecture par IA
-
-Après la synchronisation, depuis le site Supabase (possible sur téléphone) :
-
-1. Edge Functions > Secrets : ajouter `ANTHROPIC_API_KEY` (clé créée sur platform.claude.com) et `ILVINO_EMAILS` (l'adresse du compte ILVINO).
-2. Edge Functions > Deploy a new function > Via Editor : la nommer `lire-etiquette`, coller
-   `supabase/functions/lire-etiquette/index.ts`, puis déployer.
-3. Dans ses réglages, désactiver « Verify JWT » : la fonction vérifie elle-même le compte et l'adresse.
-
-Seules les adresses de `ILVINO_EMAILS` peuvent l'utiliser. La photo est alors envoyée à Anthropic.
 
 La clé secrète (`service_role` ou `sb_secret_…`) ne doit jamais figurer dans l'app ni dans ce dépôt public.

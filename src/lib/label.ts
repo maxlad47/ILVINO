@@ -123,7 +123,7 @@ const text = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 300) : "
 const words = (v: unknown) => (Array.isArray(v) ? v.map(text).filter(Boolean).slice(0, 6) : [])
 const yearOr = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 1800 && (v as number) <= max ? (v as number) : null)
 
-/** La réponse vient du réseau : on ne garde que ce qui a la bonne forme. */
+/** La réponse vient d'une IA : on ne garde que ce qui a la bonne forme. */
 export function checkReading(raw: unknown, year = new Date().getFullYear()): Reading | null {
   const r = (raw ?? {}) as Record<string, unknown>
   const name = text(r.name)

@@ -1,6 +1,7 @@
 import { expect, test } from "vitest"
 import { APPELLATIONS, findAppellation } from "@/data/appellations"
 import { exceptionNames, guideFor } from "@/data/guide"
+import { parseAnswer, QUESTION } from "@/lib/ask"
 import { checkReading, understand } from "@/lib/label"
 import { sheetOf } from "@/lib/sheet"
 import type { Wine } from "@/lib/wine"
@@ -79,4 +80,15 @@ test("la réponse en ligne est contrôlée", () => {
   const r = checkReading({ name: "Lagrange", appellation: "saint julien", vintage: 3000, color: "vert", drink_from: 2040, drink_to: 2030, aromas: "x" }, 2026)!
   expect(r).toMatchObject({ appellation: "Saint-Julien", region: "Bordeaux", vintage: null, color: null })
   expect(r.sheet).toMatchObject({ from: null, to: null, aromas: [] })
+})
+
+test("relit la réponse d'une IA, même mal présentée", () => {
+  const json = '{"name":"Château Roumieu","vintage":2019,"color":"moelleux","country":"France","appellation":"Sauternes","drink_from":2025,"drink_to":2044,"aromas":["Miel"]}'
+  const want = { name: "Château Roumieu", vintage: 2019, appellation: "Sauternes", region: "Bordeaux", color: "moelleux" }
+  expect(parseAnswer(json)).toMatchObject(want)
+  expect(parseAnswer(`Voici :\n\`\`\`json\n${json}\n\`\`\`\nSanté !`)).toMatchObject(want)
+  expect(parseAnswer(json.replace(/"/g, "”").replace("}", ",}"))).toMatchObject(want)
+  expect(parseAnswer("Je ne vois pas de vin.")).toBeNull()
+  expect(parseAnswer("")).toBeNull()
+  expect(QUESTION).toContain('"name"')
 })

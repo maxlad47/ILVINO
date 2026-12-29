@@ -1,6 +1,5 @@
 import type { Worker } from "tesseract.js"
-import { askLabel, canAsk } from "./account"
-import { checkReading, understand, type Line, type Reading } from "./label"
+import { understand, type Line, type Reading } from "./label"
 import { shrink } from "./photo"
 
 /** Chargé à la première photo : le lecteur pèse 5 Mo. */
@@ -40,15 +39,6 @@ async function readHere(photos: string[]): Promise<Reading> {
   return understand(lines)
 }
 
-/** Lit une bouteille, sur une ou plusieurs photos : par l'IA si elle est activée, sinon sur l'appareil. */
-export async function scan(files: File[]): Promise<Reading> {
-  if (canAsk()) {
-    try {
-      const reading = checkReading(await askLabel(await Promise.all(files.map((f) => shrink(f, 1600)))))
-      if (reading) return reading
-    } catch (e) {
-      console.warn("Lecture en ligne impossible, lecture sur l'appareil", e)
-    }
-  }
-  return readHere(await Promise.all(files.flatMap((f) => [shrink(f, 1200, 1, 0.95), shrink(f, 2400, 2, 0.95)])))
-}
+/** Lit une bouteille sur l'appareil, sur une ou plusieurs photos. */
+export const scan = async (files: File[]): Promise<Reading> =>
+  readHere(await Promise.all(files.flatMap((f) => [shrink(f, 1200, 1, 0.95), shrink(f, 2400, 2, 0.95)])))
