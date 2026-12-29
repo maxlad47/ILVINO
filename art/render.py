@@ -24,6 +24,7 @@ WINE = {
     "rose": (0.008, 0.098, 0.140),
     "bulles": (0.010, 0.030, 0.22),
     "moelleux": (0.016, 0.098, 0.75),
+    "bullesrose": (0.008, 0.075, 0.085),
 }
 # Capsule (couleur, métal, rugosité), et filets dorés à sa base
 CAPSULE = {
@@ -32,6 +33,7 @@ CAPSULE = {
     "rose": ((0.80, 0.52, 0.45), 0.35, 0.36, False),
     "bulles": ((0.80, 0.56, 0.22), 1.0, 0.30, False),
     "moelleux": ((0.72, 0.42, 0.08), 1.0, 0.28, False),
+    "bullesrose": ((0.80, 0.42, 0.30), 1.0, 0.30, False),
 }
 # Profils (rayon, hauteur) en cm, du fond au goulot
 SHAPES = {
@@ -214,8 +216,8 @@ def bottle(shape, color, tint=1.0):
         wall = 0.34
         inner = [(r - wall, z) for r, z in body if z > 1.0]
         floor = [(r * (inner[0][0] - .25) / foot, z + .55) for r, z in under]
-        glass = CLEAR if color in ("rose", "moelleux") else GREEN if shape in ("flute", "champagne") else DEADLEAF
-        if shape == "champagne":
+        glass = CLEAR if color in ("rose", "moelleux", "bullesrose") else GREEN if shape in ("flute", "champagne") else DEADLEAF
+        if color == "bulles":
             glass = (4.0, 3.1, 5.6)
         parts.append(closed("verre", [*under, *body, *reversed(inner), *reversed(floor)], clear("verre", 1.5, glass)))
         # Le vin déborde un rien dans le verre pour que les deux surfaces ne laissent pas d'air.
@@ -435,7 +437,7 @@ def shelf(kind="bas"):
 def lying(color):
     """Bouteille couchée sur sa clayette, goulot vers soi, avec son ombre."""
     s = reset()
-    shape = {"bulles": "champagne", "rouge": "bordeaux"}.get(color, "bourgogne")
+    shape = {"bulles": "champagne", "bullesrose": "champagne", "rouge": "bordeaux"}.get(color, "bourgogne")
     parts, top = bottle(shape, color, tint=0.35)
     r = max(p[0] for p in SHAPES[shape])
     pivot = bpy.data.objects.new("pivot", None)

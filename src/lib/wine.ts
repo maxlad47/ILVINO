@@ -49,14 +49,23 @@ export type Tasting = {
   note: string
 }
 
-/** "region:Bordeaux", "color:rouge", "foreign" ou "free" */
+/** "region:Bordeaux", "color:rouge", "foreign", "free", ou "show" pour la vitrine */
 export type Theme = string
 export type Shelf = { id: string; theme: Theme }
-export type Cellar = { cols: number; shelves: Shelf[] }
+export type Cellar = {
+  cols: number
+  shelves: Shelf[]
+  /** Appellations que l'on aimerait acheter. */
+  wishes?: string[]
+}
+
+/** Tout en haut : les bouteilles choisies pour être montrées de face. */
+export const SHOW = "vitrine"
 
 export const themeLabel = (theme: Theme) => {
   if (theme.startsWith("region:")) return theme.slice(7)
   if (theme.startsWith("color:")) return COLORS.find((c) => c.id === theme.slice(6))?.many ?? "Libre"
+  if (theme === "show") return "Vitrine"
   return theme === "foreign" ? "Vins du monde" : "Libre"
 }
 

@@ -9,7 +9,8 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 3**, fiche bouteille et statut à garder / à boire / à boire vite : fait
 - **Étape 4**, Découvrir : carte interactive, goût en jauges, leçons, mots expliqués, progression : fait
 - **Étape 5**, lecture d'étiquette : fait, sur l'appareil, sans compte ni IA
-- Étape 6, guide d'achat et alerte d'apogée
+- **Étape 6**, guide d'achat (idées par couleur et budget, liste d'envies) et alerte d'apogée sur l'écran Cave : fait
+- **Étape 7**, vitrine, bouteille en 3D sur scène, quiz, recherche et accords dans Découvrir : fait
 
 ## Développer
 
@@ -28,7 +29,13 @@ npm run build
 - Les bouteilles sont des images 3D calculées avec Blender : `art/render.py`, puis `art/export.py`.
 - React, TypeScript, Vite, Tailwind, composants shadcn/ui restylés (`src/components/ui`).
 - Les données vivent sur l'appareil (IndexedDB, `src/lib/db.ts`). La synchronisation est facultative.
-- `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.
+- `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre. La vitrine (`SHOW`) est la première étagère de toute cave ;
+  elle ne se remplit qu'à la main.
+- La bouteille qui tourne : `src/components/Stage.tsx` charge `src/stage/scene.ts` (three.js) à la demande. Les cotes de `src/stage/shapes.ts` sont celles
+  de `art/render.py`, et `src/stage/label.ts` redessine l'étiquette de `WineLabel.tsx`. Sans 3D, l'image habituelle reste.
+- Le quiz : questions écrites dans `src/data/quiz.ts`, et d'autres tirées des données par `src/lib/quiz.ts`.
+- `src/lib/pairing.ts` cherche dans Découvrir et relie un plat aux vins ; `src/lib/browse.ts` trie sa cave et repère ce qui est à ouvrir bientôt.
+- `src/data/buy.ts` : idées d'achat, avec des budgets indicatifs écrits à la main.
 - `src/lib/sync.ts` échange avec Supabase : la modification la plus récente gagne.
 - `src/data/guide.ts` donne les repères de garde, goût, service, arômes et accords par appellation.
 - L'étiquette est lue sur l'appareil, rien n'est envoyé : `src/lib/scan.ts` ouvre la photo, `src/lib/reader.ts` (dans son propre fil) fait tourner

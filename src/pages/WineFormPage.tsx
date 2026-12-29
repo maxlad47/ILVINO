@@ -10,16 +10,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { findAppellation, REGIONS } from "@/data/appellations"
+import { findAppellation, normalize, REGIONS } from "@/data/appellations"
 import { freeSlots, place, resize } from "@/lib/cellar"
 import type { Reading } from "@/lib/label"
 import { shrink } from "@/lib/photo"
 import { back, go } from "@/lib/router"
 import { scan } from "@/lib/scan"
-import { deleteWine, saveWine } from "@/lib/store"
+import { deleteWine, saveWine, saveWishes } from "@/lib/store"
 import { usePhoto } from "@/lib/usePhoto"
 import { cn } from "@/lib/utils"
-import { COLORS, FORMATS, FRANCE, themeLabel, today, type Cellar, type Color, type Wine } from "@/lib/wine"
+import { bottlesLabel, COLORS, FORMATS, FRANCE, themeLabel, today, type Cellar, type Color, type Wine } from "@/lib/wine"
 
 const blank = (): Wine => ({
   id: crypto.randomUUID(), name: "", vintage: null, producer: "", color: "rouge", country: FRANCE, region: "",
@@ -27,8 +27,9 @@ const blank = (): Wine => ({
   photoId: "", createdAt: Date.now(),
 })
 
-export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cellar; wines: Wine[] }) {
-  const [w, setW] = useState<Wine>(() => wine ?? blank())
+export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine; /** Appellation venue de la liste d'achats. */ start?: string; cellar: Cellar; wines: Wine[] }) {
+  const wanted = start ? findAppellation(start) : undefined
+  const [w, setW] = useState<Wine>(() => wine ?? { ...blank(), ...(wanted && { appellation: wanted.name, region: wanted.region, color: wanted.colors[0] }) })
   const [foreign, setForeign] = useState(w.country !== FRANCE)
   const [vintage, setVintage] = useState(w.vintage?.toString() ?? "")
   const [price, setPrice] = useState(w.price?.toString().replace(".", ",") ?? "")
@@ -49,6 +50,16 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
 
   const target = wine ? undefined : place(draft, 1, cellar, freeSlots(cellar, wines))[0]
   const shelf = cellar.shelves.find((s) => s.id === target)
+
+  // Même vin, même année : autant l'ajouter à celles qui sont déjà là.
+  const twin = wine || !w.name.trim() ? undefined : wines.find((x) => x.bottles.length && normalize(x.name) === normalize(w.name) && String(x.vintage ?? "") === vintage && x.color === w.color)
+  async function addToTwin() {
+    if (!twin || busy) return
+    setBusy(true)
+    await saveWine(resize(twin, twin.bottles.length + count, cellar, wines))
+    back()
+    toast(`${twin.name} : ${bottlesLabel(twin.bottles.length + count)} en cave`)
+  }
 
   // Une photo de plus (dos, col) complète la première sans effacer ce qui a été corrigé à la main.
   const colorGuess = useRef<Color>("rouge")
@@ -132,6 +143,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     if (!same) delete clean.sheet
     try {
       const saved = resize(clean, count, cellar, wines)
+      if (wanted && cellar.wishes?.includes(wanted.name)) await saveWishes(cellar.wishes.filter((x) => x !== wanted.name))
       await saveWine(saved, newPhoto ? { id: photoId, url: newPhoto } : undefined)
       back()
       if (!wine) {
@@ -165,6 +177,13 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
         <Field label="Nom du vin" htmlFor="name" error={errors.name}>
           <Input id="name" autoComplete="off" value={w.name} onChange={(e) => set({ name: e.target.value })} {...err("name")} />
         </Field>
+
+        {twin && (
+          <div role="status" className="rounded-3xl bg-card p-5">
+            <p>Tu l'as déjà : {bottlesLabel(twin.bottles.length)} en cave.</p>
+            <Button type="button" variant="outline" className="mt-3 h-auto min-h-12 w-full whitespace-normal py-2" onClick={() => void addToTwin()}>{count > 1 ? `Ajouter ces ${count} aux autres` : "L'ajouter à celles-ci"}</Button>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-6">
           <Field label="Millésime" htmlFor="vintage" error={errors.vintage}>

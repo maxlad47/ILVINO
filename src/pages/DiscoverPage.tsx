@@ -1,7 +1,12 @@
-import { Check, ChevronDown, ChevronRight, X } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, X, Search } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useMemo } from "react"
 import { Bottle, image } from "@/components/Bottle"
+import { Stage } from "@/components/Stage"
+import { WishButton } from "@/components/WishButton"
+import { Input } from "@/components/ui/input"
+import { byUrgency } from "@/lib/browse"
+import { cellarFor, MEALS, search, winesFor, type Hit, type Meal } from "@/lib/pairing"
 import { Explain } from "@/components/Explain"
 import { Page } from "@/components/Page"
 import { SheetPanel } from "@/components/SheetPanel"
@@ -15,7 +20,7 @@ import { APPELLATIONS, findAppellation, REGIONS } from "@/data/appellations"
 import { DISCOVER, FAMILIES, MAP, TINT } from "@/data/discover"
 import { guideFor, regionGrapes } from "@/data/guide"
 import { LESSONS } from "@/data/lessons"
-import { COLOR_SAY, PEEK, ZONES } from "@/data/zones"
+import { COLOR_SAY, PEEK, ZONES, HEARTS } from "@/data/zones"
 import { seeRegion, useProgress } from "@/lib/progress"
 import { go } from "@/lib/router"
 import { cn } from "@/lib/utils"
@@ -31,6 +36,8 @@ export function DiscoverPage({ route, wines }: { route: string; wines: Wine[] })
   if (kind === "famille" && name in FAMILIES) return <FamilyPage key={name} color={name as Color} />
   const found = kind === "vin" ? findAppellation(name) : undefined
   if (found) return <WinePage key={found.name} name={found.name} region={found.region} colors={found.colors} start={color as Color} wines={wines} />
+  const meal = kind === "accord" ? MEALS.find((m) => m.id === name) : undefined
+  if (meal) return <MealPage key={meal.id} meal={meal} wines={wines} />
   return <Home wines={wines} />
 }
 
@@ -42,7 +49,6 @@ function Home({ wines }: { wines: Wine[] }) {
   const [picked, setPicked] = useState<string | null>(null)
   const [mine, setMine] = useState(false)
   const { regions: seen, lessons } = useProgress()
-  const learnt = lessons.length >= LESSONS.length
 
   const owned: Record<string, number> = {}
   for (const w of wines) if (w.region in MAP.regions && w.bottles.length) owned[w.region] = (owned[w.region] ?? 0) + w.bottles.length
@@ -54,14 +60,16 @@ function Home({ wines }: { wines: Wine[] }) {
     <main className="mx-auto max-w-6xl px-4 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-x-14 lg:px-8 lg:pt-24">
       <section className="relative">
         <h1 className="mt-3 pl-1 text-[2.125rem] leading-[1.1] lg:mt-0 lg:text-5xl">Découvrir</h1>
-        {!learnt && <LessonsRow done={lessons} className="mt-4" />}
+        <SearchField />
+        <div className="mt-3 grid grid-cols-2 gap-3"><LessonsRow done={lessons} /><QuizRow /></div>
         <ColorPicker value={color} onChange={choose} className="mt-3" />
         <div id="carte">
           <WineMap color={color} picked={picked} onPick={setPicked} seen={seen} owned={mine ? owned : undefined} className="mt-3 lg:max-h-[calc(100dvh-19rem)]" />
         </div>
         <p role="status" className="mx-auto mt-2 max-w-sm text-center text-[15px] text-balance text-muted-foreground">
-          {mine ? "Les régions de ta cave, avec leur nombre de bouteilles." : color ? COLOR_SAY[color] : "Touche une région pour la découvrir."}
+          {mine ? "Les régions de ta cave, avec leur nombre de bouteilles." : color ? COLOR_SAY[color] : "Choisis une couleur pour voir où elle naît, ou touche une région."}
         </p>
+        {color && <Hearts key={color} color={color} picked={picked} onPick={setPicked} />}
         <div className="mt-5 flex min-h-11 items-center gap-4 px-1">
           <div className="flex-1">
             <p className="text-[15px]">{seen.length ? `${plural(seen.length, "région explorée", "régions explorées")} sur ${REGIONS.length}` : `${REGIONS.length} régions à explorer`}</p>
@@ -80,11 +88,16 @@ function Home({ wines }: { wines: Wine[] }) {
             </button>
           )}
         </div>
-        <AnimatePresence>{picked && <Peek key={picked} name={picked} onClose={() => setPicked(null)} />}</AnimatePresence>
+        <AnimatePresence>{picked && <Peek key={picked} name={picked} color={color} onClose={() => setPicked(null)} />}</AnimatePresence>
       </section>
 
       <section className="mt-10 lg:mt-0">
-        <h2 className="pl-1 text-2xl">Les grandes familles</h2>
+        <h2 className="pl-1 text-2xl">Ce soir, tu manges quoi ?</h2>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {MEALS.map((m) => <Chip key={m.id} onClick={() => go(`/decouvrir/accord/${m.id}`)}>{m.name}</Chip>)}
+        </div>
+
+        <h2 className="mt-10 pl-1 text-2xl">Les grandes familles</h2>
         <ul className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-1">
           {COLORS.map((c) => (
             <li key={c.id} className="last:col-span-2 lg:last:col-span-1">
@@ -99,9 +112,69 @@ function Home({ wines }: { wines: Wine[] }) {
             </li>
           ))}
         </ul>
-        {learnt && <LessonsRow done={lessons} className="mt-3" />}
       </section>
     </main>
+  )
+}
+
+let lastSearch = ""
+
+/** Cherche dans tout Découvrir ; les réponses poussent le reste vers le bas. */
+function SearchField() {
+  const [query, setQuery] = useState(lastSearch)
+  lastSearch = query
+  const hits = useMemo(() => search(query), [query])
+  const typed = query.trim().length > 1
+  const open = (h: Hit) =>
+    h.kind === "vin" ? openWine(h.title, h.color) : h.kind === "region" ? openRegion(h.title) : h.kind === "plat" ? go(`/decouvrir/accord/${h.id}`) : undefined
+  return (
+    <div className="mt-4">
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" />
+        <Input type="search" enterKeyHint="search" autoComplete="off" aria-label="Chercher dans Découvrir" placeholder="Un vin, un cépage, un plat…" value={query} onChange={(e) => setQuery(e.target.value)} className="rounded-full pl-11.5" />
+      </div>
+      {typed && (
+        <ul aria-live="polite" className="mt-3 overflow-hidden rounded-3xl bg-card">
+          {hits.map((h) =>
+            h.kind === "mot" ? (
+              <li key={h.kind + h.title} className="border-b px-5 py-3.5 last:border-0"><p className="font-medium">{h.title}</p><p className="mt-0.5 text-muted-foreground">{h.line}</p></li>
+            ) : (
+              <Row key={h.kind + h.title} onClick={() => open(h)} color={h.kind === "vin" ? h.color : []} title={h.title} line={h.kind === "region" ? "Région" : h.line} />
+            ),
+          )}
+          {!hits.length && <li className="px-5 py-4 text-muted-foreground">Rien à ce nom. Essaie une région, un raisin ou un plat.</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function QuizRow({ className }: { className?: string }) {
+  const { quiz } = useProgress()
+  return (
+    <button type="button" onClick={() => go("/decouvrir/quiz")} className={cn("flex min-h-16 w-full items-center gap-2 rounded-3xl bg-card pr-3 pl-5 text-left hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-ring", className)}>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">Quiz</span>
+        <span className="block text-[15px] text-muted-foreground">{quiz.missed.length ? `${quiz.missed.length} à revoir` : "10 questions"}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+    </button>
+  )
+}
+
+/** Quel vin avec ce plat : d'abord ce que l'on a, puis des idées. */
+function MealPage({ meal, wines }: { meal: Meal; wines: Wine[] }) {
+  const mine = byUrgency(cellarFor(meal, wines))
+  return (
+    <Page title={meal.name} fallback="/decouvrir">
+      <p className="-mt-3 text-lg text-[#d1d1d6]"><Explain>{meal.tip}</Explain></p>
+      <Owned wines={mine} />
+      {!mine.length && wines.some((w) => w.bottles.length) && <p className="mt-6 px-1 text-muted-foreground">Rien d'évident dans ta cave pour ce plat.</p>}
+      <h2 className="mt-10 mb-3 px-1 text-2xl">Des idées</h2>
+      <ul className="overflow-hidden rounded-3xl bg-card">
+        {winesFor(meal).map((w) => <Row key={w.name + w.color} onClick={() => openWine(w.name, w.color)} color={w.color} title={w.name} line={`${w.region}. ${w.line ?? ""}`} />)}
+      </ul>
+    </Page>
   )
 }
 
@@ -111,12 +184,11 @@ function LessonsRow({ done, className }: { done: number[]; className?: string })
   const next = LESSONS.findIndex((_, i) => !done.includes(i))
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={cn("flex min-h-16 w-full items-center gap-4 rounded-3xl bg-card px-5 text-left hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-ring", className)}>
+      <button type="button" onClick={() => setOpen(true)} className={cn("flex min-h-16 w-full items-center gap-2 rounded-3xl bg-card pr-3 pl-5 text-left hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-ring", className)}>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">Les bases en 5 minutes</span>
-          <span className="block text-[15px] text-muted-foreground">{next < 0 ? "Terminé. À revoir quand tu veux." : done.length ? `Suite : ${LESSONS[next].title}` : "Commence ici si tu débutes"}</span>
+          <span className="block font-semibold">Les bases</span>
+          <span className="block text-[15px] text-muted-foreground">{next < 0 ? "Terminées" : done.length ? `${done.length} sur ${LESSONS.length}` : "5 minutes"}</span>
         </span>
-        <span aria-hidden className="flex gap-1">{LESSONS.map((l, i) => <i key={l.title} className={cn("size-2 rounded-full", done.includes(i) ? "bg-foreground" : "bg-white/20")} />)}</span>
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -144,9 +216,36 @@ function LessonsRow({ done, className }: { done: number[]; className?: string })
   )
 }
 
+/** La réponse à « où fait-on du rouge ? », en toutes lettres sous la carte. */
+function Hearts({ color, picked, onPick }: { color: Color; picked: string | null; onPick: (r: string) => void }) {
+  return (
+    <section className="mt-5">
+      <h2 className="px-1 text-xl">{WHERE[color]}</h2>
+      <ol className="mt-3 overflow-hidden rounded-3xl bg-card">
+        {HEARTS[color].map((h, i) => (
+          <motion.li key={h.region} className="border-b last:border-0" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
+            <button type="button" aria-pressed={picked === h.region} onClick={() => onPick(h.region)} className="flex min-h-14 w-full items-center gap-4 px-5 py-3 text-left hover:bg-white/4 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-white/8">
+              <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-sm font-semibold text-black tabular-nums" style={{ background: TINT[color], color: color === "rouge" ? "#fff" : undefined }}>{i + 1}</span>
+              <span className="min-w-0 flex-1"><span className="block font-medium">{h.region}</span><span className="block text-[15px] text-muted-foreground">{h.say}</span></span>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+            </button>
+          </motion.li>
+        ))}
+      </ol>
+      <p className="mt-2 px-1 text-sm text-muted-foreground">Sur la carte, plus c'est vif, plus c'est la spécialité du coin.</p>
+    </section>
+  )
+}
+
+const WHERE: Record<Color, string> = { rouge: "Où naît le rouge", blanc: "Où naît le blanc", rose: "Où naît le rosé", bulles: "Où naissent les bulles", moelleux: "Où naissent les moelleux" }
+
 /** La fiche qui monte quand on touche une région : l'essentiel, puis « Explorer ». */
-function Peek({ name, onClose }: { name: string; onClose: () => void }) {
-  const { say, wine: [wine, color] } = PEEK[name]
+function Peek({ name, color: wanted, onClose }: { name: string; color: Color | null; onClose: () => void }) {
+  // Une couleur choisie sur la carte : la fiche parle de cette couleur-là.
+  const star = wanted && (DISCOVER[name].stars.find((s) => s.color === wanted)?.name ?? APPELLATIONS.find((a) => a.region === name && a.colors.includes(wanted))?.name)
+  const [wine, color] = star && wanted ? [star, wanted] as const : PEEK[name].wine
+  const heart = wanted && HEARTS[wanted].find((h) => h.region === name)
+  const say = !wanted || heart ? (heart ? `${heart.say}.` : PEEK[name].say) : star ? `On y fait un peu de ${COLORS.find((c) => c.id === wanted)!.one.toLowerCase()}, sans que ce soit sa spécialité.` : `Pas de ${COLORS.find((c) => c.id === wanted)!.one.toLowerCase()} ici, ou presque. ${PEEK[name].say}`
   const { taste } = guideFor({ appellation: wine, region: name, color })
   const card = useRef<HTMLElement>(null)
   const close = useRef(onClose)
@@ -223,7 +322,8 @@ function ColorPicker({ value, onChange, only, className }: { value: Color | null
 }
 
 function RegionPage({ name, wines }: { name: string; wines: Wine[] }) {
-  const [color, setColor] = useState<Color | null>(null)
+  // La couleur choisie sur la carte de France reste choisie ici.
+  const [color, setColor] = useState<Color | null>(() => (lastColor && MAP.regions[name].zones.some((z) => z.colors.includes(lastColor!)) ? lastColor : null))
   const [zone, setZone] = useState<string | null>(null)
   useEffect(() => seeRegion(name), [name])
   const zones = MAP.regions[name].zones
@@ -299,14 +399,15 @@ function WinePage({ name, region, colors, start, wines }: { name: string; region
   const line = DISCOVER[region].stars.find((s) => s.name === name && s.color === color)?.line
   return (
     <Page title={name} fallback={`/decouvrir/region/${region}`}>
-      <div className="-mt-8 flex items-center gap-6">
-        <Bottle wine={{ color, region, name, vintage: null, appellation: "" }} className="w-22 shrink-0" />
-        <div className="min-w-0">
+      <Stage wine={{ ...wine, appellation: "" }} back={wine} className="-mx-5 -mt-3 overflow-hidden [--tall:min(42dvh,120vw)] sm:mx-0 sm:rounded-3xl" />
+      <div className="mt-4 flex items-center gap-6">
+        <div className="min-w-0 flex-1">
           {line && <p className="text-lg"><Explain>{line}</Explain></p>}
           <button type="button" onClick={() => openRegion(region)} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
             {region} <ChevronRight className="size-4.5" />
           </button>
         </div>
+        <WishButton name={name} />
       </div>
       {colors.length > 1 && (
         <ToggleGroup type="single" value={color} onValueChange={(v) => v && setColor(v as Color)} aria-label="Couleur" className="mt-6 flex-wrap justify-start gap-2">

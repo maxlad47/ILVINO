@@ -27,6 +27,47 @@ export const COLOR_SAY: Record<Color, string> = {
   moelleux: "Le doux est rare : de petites zones, où le raisin mûrit très longtemps.",
 }
 
+/** Où l'on fait surtout chaque couleur, de la plus grande terre à la plus petite, et pourquoi. */
+export const HEARTS: Record<Color, { region: string; say: string }[]> = {
+  rouge: [
+    { region: "Bordeaux", say: "Plus de huit bouteilles sur dix y sont rouges" },
+    { region: "Rhône", say: "Syrah au nord, grenache au sud" },
+    { region: "Languedoc", say: "Le soleil, et des rouges à petit prix" },
+    { region: "Beaujolais", say: "Presque uniquement du rouge, en gamay" },
+    { region: "Bourgogne", say: "Le pinot noir, surtout en Côte de Nuits" },
+    { region: "Sud-Ouest", say: "Cahors et Madiran, les costauds" },
+  ],
+  blanc: [
+    { region: "Bourgogne", say: "Le chardonnay, de Chablis à Mâcon" },
+    { region: "Loire", say: "Muscadet, Sancerre, Vouvray" },
+    { region: "Alsace", say: "Riesling, gewurztraminer et compagnie" },
+    { region: "Savoie", say: "Des blancs de montagne, vifs et légers" },
+    { region: "Jura", say: "Des blancs au goût de noix" },
+  ],
+  rose: [
+    { region: "Provence", say: "Près de neuf bouteilles sur dix y sont rosées" },
+    { region: "Loire", say: "Les rosés d'Anjou, plus tendres" },
+    { region: "Rhône", say: "Tavel ne fait que du rosé" },
+    { region: "Corse", say: "Clair, sec et parfumé" },
+    { region: "Languedoc", say: "Beaucoup de rosés simples et frais" },
+  ],
+  bulles: [
+    { region: "Champagne", say: "La plus célèbre, sur la craie" },
+    { region: "Alsace", say: "Le crémant le plus bu de France" },
+    { region: "Loire", say: "Crémant de Loire, Vouvray et Saumur" },
+    { region: "Bourgogne", say: "Le crémant des terres de chardonnay" },
+    { region: "Languedoc", say: "Limoux, des bulles depuis des siècles" },
+    { region: "Jura", say: "Un crémant discret et très fin" },
+  ],
+  moelleux: [
+    { region: "Bordeaux", say: "Sauternes, le plus célèbre des liquoreux" },
+    { region: "Loire", say: "Coteaux du Layon et Vouvray" },
+    { region: "Sud-Ouest", say: "Monbazillac et Jurançon" },
+    { region: "Roussillon", say: "Banyuls, Maury et Rivesaltes" },
+    { region: "Alsace", say: "Les vendanges tardives" },
+  ],
+}
+
 // Chaque zone de la carte : « ce qu'on y trouve | ses vins ».
 const RAW: Record<string, Record<string, string>> = {
   Alsace: { "Route des vins": "Un long ruban de villages au pied des Vosges, à l'abri de la pluie. | Alsace Riesling, Alsace Gewurztraminer, Alsace Pinot Gris, Alsace Grand Cru, Crémant d'Alsace" },

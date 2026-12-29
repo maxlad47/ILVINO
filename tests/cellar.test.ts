@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { APPELLATIONS, searchAppellations } from "@/data/appellations"
-import { freeSlots, layout, move, place, removeOne, resize, tidy } from "@/lib/cellar"
-import type { Cellar, Wine } from "@/lib/wine"
+import { freeSlots, layout, move, place, putBack, removeOne, resize, showOff, tidy, withShow } from "@/lib/cellar"
+import { SHOW, type Cellar, type Wine } from "@/lib/wine"
 
 let n = 0
 const wine = (w: Partial<Wine>): Wine => ({
@@ -63,4 +63,21 @@ test("les appellations sont uniques, complètes et faciles à trouver", () => {
   expect(searchAppellations("morg")[0]).toMatchObject({ name: "Morgon", region: "Beaujolais" })
   expect(searchAppellations("st emilion")[0].name).toBe("Saint-Émilion")
   expect(searchAppellations("vosne romanee")[0].name).toBe("Vosne-Romanée")
+})
+
+test("la vitrine se remplit à la main, et rend ses bouteilles", () => {
+  const c = withShow(cellar)
+  expect(c.shelves[0]).toEqual({ id: SHOW, theme: "show" })
+  expect(withShow(c)).toBe(c)
+  // Jamais choisie toute seule.
+  expect(place(wine({}), 12, c, freeSlots(c, []))).not.toContain(SHOW)
+  const w = wine({ bottles: ["rouge", "bdx"] })
+  const shown = showOff(w, "bdx", c, [w])
+  expect(shown.bottles).toEqual(["rouge", SHOW])
+  expect(putBack(shown, c, [shown]).bottles).toEqual(["rouge", "bdx"])
+  // Pleine : rien ne bouge.
+  const full = wine({ bottles: [SHOW, SHOW, SHOW] })
+  expect(showOff(w, "bdx", c, [w, full])).toBe(w)
+  // Changer la cave ne vide pas la vitrine.
+  expect(tidy({ ...c, shelves: c.shelves.slice(0, 2) }, [shown], c)).toEqual([])
 })

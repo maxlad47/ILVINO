@@ -4,13 +4,13 @@ import { CellarEditor, newShelf } from "@/components/CellarEditor"
 import { SyncPanel } from "@/components/SyncPanel"
 import { Button } from "@/components/ui/button"
 import { useAccount } from "@/lib/account"
-import { DEFAULT_THEMES, layout } from "@/lib/cellar"
+import { DEFAULT_THEMES, layout, withShow } from "@/lib/cellar"
 import { saveCellar } from "@/lib/store"
 import type { Cellar } from "@/lib/wine"
 
 export function WelcomePage() {
   const { available } = useAccount()
-  const [draft, setDraft] = useState<Cellar>(() => ({ cols: 6, shelves: DEFAULT_THEMES.map(newShelf) }))
+  const [draft, setDraft] = useState<Cellar>(() => withShow({ cols: 6, shelves: DEFAULT_THEMES.map(newShelf) }))
   const [signIn, setSignIn] = useState(false)
   return (
     <main className="mx-auto grid max-w-6xl gap-7 px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(3rem+env(safe-area-inset-bottom))] lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-16 lg:gap-y-8 lg:px-8 lg:pt-12">

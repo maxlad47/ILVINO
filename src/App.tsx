@@ -6,13 +6,15 @@ import { Toaster } from "@/components/ui/sonner"
 import { useRoute } from "@/lib/router"
 import { useStore } from "@/lib/store"
 import { BottlePage } from "@/pages/BottlePage"
+import { BottlesPage } from "@/pages/BottlesPage"
+import { BuyPage } from "@/pages/BuyPage"
 import { CellarPage } from "@/pages/CellarPage"
 import { LessonPage } from "@/pages/LessonPage"
 import { DiscoverPage } from "@/pages/DiscoverPage"
 import { JournalPage } from "@/pages/JournalPage"
+import { QuizPage } from "@/pages/QuizPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { ShelfPage, TRAY } from "@/pages/ShelfPage"
-import { SoonPage } from "@/pages/SoonPage"
 import { WelcomePage } from "@/pages/WelcomePage"
 import { WineFormPage } from "@/pages/WineFormPage"
 
@@ -49,12 +51,14 @@ function Content() {
   if (!cellar) return <WelcomePage />
 
   const edited = section === "modifier" ? wines.find((w) => w.id === id) : undefined
-  if (section === "ajouter") return <WineFormPage cellar={cellar} wines={wines} />
+  if (section === "ajouter") return <WineFormPage start={id} cellar={cellar} wines={wines} />
   if (edited) return <WineFormPage key={edited.id} wine={edited} cellar={cellar} wines={wines} />
+  if (section === "bouteilles") return <BottlesPage start={id} cellar={cellar} wines={wines} />
   if (section === "journal") return <JournalPage tastings={tastings} />
   if (section === "reglages") return <SettingsPage key={JSON.stringify(cellar)} cellar={cellar} />
 
   if (section === "decouvrir" && id === "bases") return <LessonPage key={wineId} index={Number(wineId) - 1} />
+  if (section === "decouvrir" && id === "quiz") return <QuizPage level={wineId} />
   if (section === "decouvrir" && id) return <DiscoverPage route={route} wines={wines} />
 
   const shelfOpen = section === "etagere" && (id === TRAY || cellar.shelves.some((s) => s.id === id))
@@ -66,7 +70,7 @@ function Content() {
         {section === "decouvrir" ? (
           <DiscoverPage route={route} wines={wines} />
         ) : section === "acheter" ? (
-          <SoonPage title="Acheter" text="Des idées de domaines par région et par budget arriveront ici." />
+          <BuyPage cellar={cellar} wines={wines} />
         ) : (
           <CellarPage cellar={cellar} wines={wines} open={shelfOpen} />
         )}

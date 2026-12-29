@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react"
-import { tidy } from "./cellar"
+import { tidy, withShow } from "./cellar"
 import { local, type Kind } from "./db"
 import type { Cellar, Tasting, Wine } from "./wine"
 
@@ -29,7 +29,7 @@ export async function reload() {
   ])
   state = {
     ready: true,
-    cellar: cellars[0] ?? null,
+    cellar: cellars[0] ? withShow(cellars[0]) : null,
     wines,
     tastings: tastings.sort((a, b) => b.date.localeCompare(a.date)),
   }
@@ -53,6 +53,10 @@ export const saveCellar = (cellar: Cellar) =>
     { id: "cellar", kind: "cellar", data: cellar },
     ...tidy(cellar, state.wines, state.cellar ?? undefined).map(wineChange),
   ])
+
+/** Change la liste d'envies sans toucher aux étagères. */
+export const saveWishes = (wishes: string[]) =>
+  state.cellar ? commit([{ id: "cellar", kind: "cellar", data: { ...state.cellar, wishes } }]) : Promise.resolve()
 
 export const saveWine = (wine: Wine, photo?: { id: string; url: string }) =>
   commit([wineChange(wine), ...(photo ? [{ id: photo.id, kind: "photo" as const, data: photo.url }] : [])])

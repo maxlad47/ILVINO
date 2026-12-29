@@ -1,14 +1,16 @@
-import { BookOpen, SlidersHorizontal } from "lucide-react"
+import { BookOpen, ChevronRight, Search, SlidersHorizontal } from "lucide-react"
 import { Cabinet } from "@/components/Cabinet"
 import { rememberShelf } from "@/components/shelfRect"
 import { Button } from "@/components/ui/button"
+import { isUrgent } from "@/lib/browse"
 import { layout } from "@/lib/cellar"
 import { go } from "@/lib/router"
-import { bottlesLabel, COLORS, plural, type Cellar, type Wine } from "@/lib/wine"
+import { bottlesLabel, COLORS, plural, SHOW, type Cellar, type Wine } from "@/lib/wine"
 
 export function CellarPage({ cellar, wines, open }: { cellar: Cellar; wines: Wine[]; open: boolean }) {
   const l = layout(cellar, wines)
-  const room = cellar.cols * cellar.shelves.length - (l.total - l.tray.length)
+  const room = cellar.shelves.reduce((n, s) => n + (s.id === SHOW ? 0 : cellar.cols - l.shelves.get(s.id)!.length), 0)
+  const urgent = wines.filter((w) => w.bottles.length && isUrgent(w))
   const byColor = COLORS.map((c) => ({
     ...c,
     count: wines.filter((w) => w.color === c.id).reduce((n, w) => n + w.bottles.length, 0),
@@ -27,6 +29,16 @@ export function CellarPage({ cellar, wines, open }: { cellar: Cellar; wines: Win
             {plural(room, "place libre", "places libres")}
           </span>
         </h1>
+        {urgent.length > 0 && (
+          <button type="button" onClick={() => go("/bouteilles/bientot")} className="mt-5 flex min-h-16 w-full items-center gap-4 rounded-3xl bg-card px-5 py-3 text-left hover:bg-white/14 focus-visible:outline-2 focus-visible:outline-ring lg:mt-8">
+            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-[#ff9f0a]" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{urgent.length === 1 ? "Un vin à ouvrir bientôt" : `${urgent.length} vins à ouvrir bientôt`}</span>
+              <span className="block truncate text-[15px] text-muted-foreground">{urgent.map((w) => w.name).join(", ")}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+          </button>
+        )}
         <dl className="mt-10 hidden rounded-3xl bg-card px-5 lg:block">
           {byColor.map((c) => (
             <div key={c.id} className="flex justify-between border-b py-3.5 last:border-0">
@@ -59,6 +71,7 @@ export function CellarPage({ cellar, wines, open }: { cellar: Cellar; wines: Win
 
 function Shortcuts({ labels }: { labels?: boolean }) {
   const items = [
+    { path: "/bouteilles/toutes", label: "Chercher une bouteille", icon: Search },
     { path: "/journal", label: "Journal de dégustation", icon: BookOpen },
     { path: "/reglages", label: "Régler ma cave", icon: SlidersHorizontal },
   ]

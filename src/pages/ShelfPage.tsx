@@ -1,13 +1,14 @@
 import { X } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Bottle } from "@/components/Bottle"
+import { BottlePicker } from "@/components/BottlePicker"
 import { shelfClip } from "@/components/shelfRect"
 import { Button } from "@/components/ui/button"
 import { layout } from "@/lib/cellar"
 import { sheetOf, VERDICTS } from "@/lib/sheet"
 import { back, go } from "@/lib/router"
-import { bottlesLabel, themeLabel, type Cellar, type Wine } from "@/lib/wine"
+import { bottlesLabel, SHOW, themeLabel, type Cellar, type Wine } from "@/lib/wine"
 
 export const TRAY = "a-ranger"
 
@@ -19,6 +20,9 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
   const title = useRef<HTMLHeadingElement>(null)
 
   const l = layout(cellar, wines)
+  const show = id === SHOW
+  // Vitrine vide : on choisit tout de suite.
+  const [picking, setPicking] = useState(show && !l.shelves.get(SHOW)?.length)
   const slots = id === TRAY ? l.tray : (l.shelves.get(id) ?? [])
   const shelf = cellar.shelves.find((s) => s.id === id)
   const label = shelf ? themeLabel(shelf.theme) : "À ranger"
@@ -27,11 +31,11 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
 
   useEffect(() => title.current?.focus(), [])
   useEffect(() => {
-    if (covered) return
+    if (covered || picking) return
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && back()
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [covered])
+  }, [covered, picking])
 
   return (
     <motion.main
@@ -47,19 +51,25 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
           <h1 ref={title} tabIndex={-1} className="text-[2.125rem] leading-[1.1] outline-none lg:text-6xl">{label}</h1>
           <p className="mt-1.5 text-lg text-muted-foreground">{bottlesLabel(slots.length)}</p>
         </div>
-        <Button variant="ghost" size="icon" className="glass -mr-1" aria-label="Fermer l'étagère" onClick={() => back()}>
-          <X className="!size-6" />
-        </Button>
+        <div className="-mr-1 flex shrink-0 gap-2.5">
+          {groups.size > 0 && id !== TRAY && (
+            <Button variant="ghost" size="sm" className="glass text-base" aria-label={show ? "Changer la vitrine" : "Poser d'autres bouteilles ici"} onClick={() => setPicking(true)}>{show ? "Changer" : "Remplir"}</Button>
+          )}
+          <Button variant="ghost" size="icon" className="glass" aria-label="Fermer l'étagère" onClick={() => back()}>
+            <X className="!size-6" />
+          </Button>
+        </div>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col justify-center">
         {groups.size === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-            <p className="text-lg text-muted-foreground">Cette étagère est vide.</p>
+            <p className="text-lg text-muted-foreground">{show ? "Ta vitrine est vide. Choisis tes plus belles bouteilles." : "Cette étagère est vide."}</p>
             {id !== TRAY && (
-              <Button onClick={() => go("/ajouter")}>
-                Ajouter une bouteille
-              </Button>
+              <div className="flex flex-col items-center gap-3">
+                <Button onClick={() => setPicking(true)}>Choisir dans ma cave</Button>
+                {!show && <Button variant="ghost" onClick={() => go("/ajouter")}>Ajouter une nouvelle bouteille</Button>}
+              </div>
             )}
           </div>
         ) : (
@@ -96,6 +106,7 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
         )}
         <div className="h-[calc(3dvh+env(safe-area-inset-bottom))] shrink-0" />
       </div>
+      {id !== TRAY && <BottlePicker shelfId={id} cellar={cellar} wines={wines} open={picking} onClose={() => setPicking(false)} />}
     </motion.main>
   )
 }

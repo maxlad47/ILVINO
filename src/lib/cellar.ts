@@ -1,4 +1,4 @@
-import { FRANCE, type Cellar, type Theme, type Wine } from "./wine"
+import { FRANCE, SHOW, type Cellar, type Theme, type Wine } from "./wine"
 
 export const MIN_COLS = 3
 export const MAX_COLS = 12
@@ -8,11 +8,17 @@ type Placeable = Pick<Wine, "color" | "country" | "region">
 
 /** Plus le thème est précis, plus il l'emporte ; 0 = la bouteille n'a rien à y faire. */
 export function themeScore(theme: Theme, wine: Placeable): number {
+  // La vitrine se remplit à la main, jamais toute seule.
+  if (theme === "show") return 0
   if (theme === "free") return 1
   if (theme === "foreign") return wine.country !== FRANCE ? 3 : 0
   if (theme.startsWith("region:")) return wine.country === FRANCE && theme.slice(7) === wine.region ? 3 : 0
   return theme.slice(6) === wine.color ? 2 : 0
 }
+
+/** Toute cave a sa vitrine, tout en haut ; celles d'avant la reçoivent à la lecture. */
+export const withShow = (cellar: Cellar): Cellar =>
+  cellar.shelves.some((s) => s.id === SHOW) ? cellar : { ...cellar, shelves: [{ id: SHOW, theme: "show" }, ...cellar.shelves] }
 
 export type Slot = { wine: Wine; key: string }
 export type Layout = { shelves: Map<string, Slot[]>; tray: Slot[]; total: number }
@@ -90,6 +96,22 @@ export function move(wine: Wine, from: string, to: string, room: number): Wine {
     ...wine,
     bottles: wine.bottles.map((id) => (id === from && from !== to && left > 0 ? (left--, to) : id)),
   }
+}
+
+/** Met une bouteille en vitrine : celle de l'étagère ouverte d'abord. Vitrine pleine : rien ne change. */
+export function showOff(wine: Wine, from: string, cellar: Cellar, wines: Wine[]): Wine {
+  if (!freeSlots(cellar, wines).get(SHOW)) return wine
+  const at = wine.bottles.indexOf(from)
+  const i = at >= 0 && from !== SHOW ? at : wine.bottles.findIndex((id) => id !== SHOW)
+  return { ...wine, bottles: wine.bottles.map((id, j) => (j === i ? SHOW : id)) }
+}
+
+/** Range une bouteille de la vitrine à sa place habituelle. */
+export function putBack(wine: Wine, cellar: Cellar, wines: Wine[]): Wine {
+  const i = wine.bottles.lastIndexOf(SHOW)
+  if (i < 0) return wine
+  const [target] = place(wine, 1, cellar, freeSlots(cellar, wines))
+  return { ...wine, bottles: wine.bottles.map((id, j) => (j === i ? target : id)) }
 }
 
 /** Ajuste la quantité : range les nouvelles bouteilles, retire les dernières. */

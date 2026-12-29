@@ -1,7 +1,8 @@
 import { useReducedMotion } from "motion/react"
 import { useEffect, useState } from "react"
+import { Plus } from "lucide-react"
 import type { Layout } from "@/lib/cellar"
-import { bottlesLabel, themeLabel, type Cellar } from "@/lib/wine"
+import { bottlesLabel, SHOW, themeLabel, type Cellar } from "@/lib/wine"
 import { cn } from "@/lib/utils"
 import { Bottle, image, LyingBottle } from "./Bottle"
 
@@ -20,8 +21,8 @@ const TALL = 39
 const RAIL = 3.95
 
 /**
- * L'armoire à vin : châssis noir, bandeau inox, clayettes en hêtre. La première présente
- * ses bouteilles debout, les autres les gardent couchées. Sans `onOpen`, c'est un simple aperçu.
+ * L'armoire à vin : châssis noir, bandeau inox, clayettes en hêtre. En haut, la vitrine montre
+ * les préférées de face, sous les spots ; les étagères gardent les autres couchées. Sans `onOpen`, c'est un simple aperçu.
  */
 export function Cabinet({ cellar, layout, open = false, onOpen }: Props) {
   const reduced = useReducedMotion()
@@ -54,16 +55,18 @@ export function Cabinet({ cellar, layout, open = false, onOpen }: Props) {
                 {String(layout.total).padStart(2, "0")}
               </span>
             </div>
-            {cellar.shelves.map((shelf, row) => {
+            {cellar.shelves.map((shelf) => {
               const slots = layout.shelves.get(shelf.id) ?? []
               const label = themeLabel(shelf.theme)
-              const upright = row === 0
+              const upright = shelf.id === SHOW
               const height = upright ? TALL : PITCH
               const content = (
                 <>
-                  <span className="flex h-full">
-                    {Array.from({ length: cellar.cols }, (_, i) => (
-                      <span key={slots[i]?.key ?? i} className="relative h-full flex-1">
+                  {upright && <Spots count={Math.max(3, slots.length)} cols={cellar.cols} lit={slots.length > 0} />}
+                  {upright && !slots.length && <EmptyShow action={!!onOpen} />}
+                  <span className="flex h-full justify-center">
+                    {Array.from({ length: upright ? slots.length : cellar.cols }, (_, i) => (
+                      <span key={slots[i]?.key ?? i} className="relative h-full" style={{ width: `${100 / cellar.cols}%` }}>
                         {slots[i] &&
                           (upright ? (
                             <>
@@ -71,7 +74,7 @@ export function Cabinet({ cellar, layout, open = false, onOpen }: Props) {
                               <Bottle wine={slots[i].wine} className="absolute bottom-[11.4%] -left-[3.8%] w-[107.6%]" />
                             </>
                           ) : (
-                            <LyingBottle color={slots[i].wine.color} />
+                            <LyingBottle wine={slots[i].wine} />
                           ))}
                       </span>
                     ))}
@@ -95,7 +98,7 @@ export function Cabinet({ cellar, layout, open = false, onOpen }: Props) {
                 <button
                   key={shelf.id}
                   type="button"
-                  aria-label={`Ouvrir l'étagère ${label}, ${bottlesLabel(slots.length).toLowerCase()}`}
+                  aria-label={upright && !slots.length ? "Choisir les bouteilles de la vitrine" : `Ouvrir ${upright ? "la vitrine" : `l'étagère ${label}`}, ${bottlesLabel(slots.length).toLowerCase()}`}
                   onClick={(e) => pull(shelf.id, e.currentTarget)}
                   className={cn(box, "-outline-offset-3 focus-visible:z-10 focus-visible:outline-3 focus-visible:outline-ring")}
                   style={style}
@@ -122,6 +125,27 @@ export function Cabinet({ cellar, layout, open = false, onOpen }: Props) {
     </div>
   )
 }
+
+/** Petits spots au plafond de la vitrine, un par bouteille, et leur faisceau. */
+const Spots = ({ count, cols, lit }: { count: number; cols: number; lit: boolean }) => (
+  <span className={cn("absolute inset-0 flex justify-center transition-opacity duration-500", !lit && "opacity-45")} aria-hidden>
+    {Array.from({ length: Math.min(count, cols) }, (_, i) => (
+      <span key={i} className="relative h-full" style={{ width: `${100 / cols}%` }}>
+        <span className="absolute top-[2%] left-1/2 h-[94%] w-[190%] -translate-x-1/2 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(255_214_150/.34),rgb(255_200_130/.12)_45%,transparent_78%)] [clip-path:polygon(47%_0,53%_0,88%_100%,12%_100%)]" />
+        <span className="absolute bottom-[8.5%] left-1/2 h-[7%] w-[150%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgb(255_214_150/.42),transparent)]" />
+        <span className="absolute top-[1.6cqw] left-1/2 z-10 h-[.9cqw] w-[2.6cqw] -translate-1/2 rounded-[50%] bg-[#fff3d8] shadow-[0_0_2cqw_.6cqw_rgb(255_205_130/.75)]" />
+      </span>
+    ))}
+  </span>
+)
+
+const EmptyShow = ({ action }: { action: boolean }) => (
+  <span className="absolute inset-x-0 top-0 bottom-[10%] flex flex-col items-center justify-center gap-2 px-6 text-center">
+    {action && <span className="grid size-12 place-items-center rounded-full bg-white/14 text-white shadow-[inset_0_0_0_1px_rgb(255_255_255/.25)]"><Plus className="size-6" /></span>}
+    <span className="text-[17px] font-semibold text-white">Ta vitrine</span>
+    <span className="text-[14px] leading-snug text-[#d8cdbb]">{action ? "Choisis tes plus belles bouteilles" : "Tes plus belles bouteilles, de face"}</span>
+  </span>
+)
 
 /** Porte vitrée, charnières à droite, poignée profilée à gauche. */
 const Door = ({ open }: { open: boolean }) => (
