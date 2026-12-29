@@ -43,9 +43,7 @@ npm run build
 2. SQL Editor : coller le contenu de `supabase/schema.sql`, puis Run.
 3. Authentication, modèles d'e-mail « Magic Link » et « Confirm signup » : ajouter `{{ .Token }}` dans le texte.
    Sans cela, l'e-mail contient un lien et non le code demandé par l'app.
-4. Dans GitHub : Settings > Secrets and variables > Actions > **Variables**, créer
-   `SUPABASE_URL` (l'URL du projet) et `SUPABASE_PUBLISHABLE_KEY` (la clé publique).
-5. Relancer la publication.
+4. Mettre l'URL du projet et la clé publique dans `src/config.ts`.
 
 ## Activer la lecture par IA
 
