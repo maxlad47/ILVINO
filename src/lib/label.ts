@@ -1,7 +1,6 @@
 import { APPELLATIONS, findAppellation, normalize, type Appellation } from "@/data/appellations"
-import { HOUSES, type House } from "@/data/houses"
-import type { Sheet } from "./sheet"
-import { COLORS, FRANCE, type Color } from "./wine"
+import { CHATEAUX, HOUSES, MERCHANTS } from "@/data/houses"
+import type { Color } from "./wine"
 
 /** Une ligne lue sur la photo. `size` : hauteur des lettres. */
 export type Line = { text: string; confidence: number; size: number }
@@ -15,7 +14,6 @@ export type Reading = {
   country: string
   region: string
   appellation: string
-  sheet?: Sheet
 }
 
 function distance(a: string, b: string) {
@@ -55,20 +53,22 @@ function findIn(lines: string[]): Appellation | undefined {
   return best?.a
 }
 
-/** Maison célèbre lue sur l'étiquette. Un nom court ou mal lu n'est cru que si « Champagne » est écrit aussi. */
-function findHouse(lines: string[], champagne: boolean): House | undefined {
-  let best: { h: House; rank: number } | undefined
-  for (const h of HOUSES) {
-    const size = h.key.split(" ").length
-    if (!champagne && h.key.length < 7) continue
-    const tolerance = champagne && h.key.length >= 7 ? 1 : 0
-    for (const words of lines.map((l) => l.split(" ")))
+/** Cherche un nom connu dans les lignes. `tolerance` : fautes de lecture admises selon la longueur du nom. */
+function findKnown<T extends { key: string }>(lines: string[], list: T[], tolerance: (length: number) => number): T | undefined {
+  let best: { known: T; rank: number } | undefined
+  // Un nom peut tenir sur deux lignes.
+  const places = [...lines, ...lines.slice(1).map((l, i) => `${lines[i]} ${l}`)].map((l) => l.split(" "))
+  for (const known of list) {
+    const size = known.key.split(" ").length
+    const allowed = tolerance(known.key.length)
+    for (const words of places)
       for (let i = 0; i + size <= words.length; i++) {
-        const d = distance(words.slice(i, i + size).join(" "), h.key)
-        if (d <= tolerance && (!best || h.key.length - d * 3 > best.rank)) best = { h, rank: h.key.length - d * 3 }
+        const d = distance(words.slice(i, i + size).join(" "), known.key)
+        const rank = known.key.length - d * 3
+        if (d <= allowed && (!best || rank > best.rank)) best = { known, rank }
       }
   }
-  return best?.h
+  return best?.known
 }
 
 const SMALL = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "sur"])
@@ -104,8 +104,18 @@ export function understand(lines: Line[], year = new Date().getFullYear()): Read
   }
 
   // Un vin qui porte déjà un autre nom d'appellation n'est pas un champagne.
-  const house = !found || found.name === "Champagne" ? findHouse(plain, found !== undefined) : undefined
+  // Un nom court ou mal lu n'est cru que si « Champagne » est écrit aussi.
+  const champagne = found?.name === "Champagne"
+  const house = !found || champagne ? findKnown(plain, HOUSES, (n) => (champagne ? (n >= 7 ? 1 : 0) : n >= 7 ? 0 : -1)) : undefined
   if (house) found = findAppellation("Champagne")
+
+  // Un château célèbre doit s'accorder avec l'appellation lue, ou la compléter.
+  const estates = CHATEAUX.filter((c) => {
+    const a = findAppellation(c.appellation)!
+    return !found || found.name === a.name || (found.name === found.region && found.region === a.region) || a.name.startsWith(`${found.name} `)
+  })
+  const estate = !house && / c?hateau |petrus/.test(all) ? findKnown(main, estates, (n) => (n >= 8 ? 1 : 0)) : undefined
+  if (estate) found = findAppellation(estate.appellation)
 
   const said: Color | null = / rose /.test(all) ? "rose"
     : / (extra )?brut | cremant /.test(all) ? "bulles"
@@ -130,7 +140,8 @@ export function understand(lines: Line[], year = new Date().getFullYear()): Read
   })
   const gap = (t: string) => houses.reduce((sum, h) => sum + distance(normalize(t), normalize(h.text)), 0)
   let name = houses.sort((a, b) => gap(a.text) - gap(b.text) || b.confidence - a.confidence)[0]?.text ?? ""
-  if (house) name = house.name
+  const known = house ?? estate ?? (name ? undefined : findKnown(main, MERCHANTS, (n) => (n >= 8 ? 1 : 0)))
+  if (known) name = known.name
   else if (!name) {
     // Un bout de mot isolé n'est pas un nom : lu très nettement, ou retrouvé par plusieurs passages.
     const twice = (t: string) => plain.filter((o) => distance(o, t) <= 1).length > 1
@@ -139,45 +150,9 @@ export function understand(lines: Line[], year = new Date().getFullYear()): Read
       .sort((a, b) => b.size - a.size)[0]
     name = big?.text ?? ""
   }
-  name = house ? name : titled(name.replace(/(?<!\d)(19|20)\d\d(?!\d)/g, "").trim())
+  name = known ? name : titled(name.replace(/(?<!\d)(19|20)\d\d(?!\d)/g, "").trim())
   if (house && / blanc de blancs /.test(all)) name += " Blanc de Blancs"
   else if (house && / rose /.test(all)) name += " Rosé"
 
   return { name, producer: "", vintage: years[0]?.y ?? null, color, country: "", region: found?.region ?? "", appellation: found?.name ?? "" }
-}
-
-const text = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 300) : "")
-const words = (v: unknown) => (Array.isArray(v) ? v.map(text).filter(Boolean).slice(0, 6) : [])
-const yearOr = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) >= 1800 && (v as number) <= max ? (v as number) : null)
-
-/** La réponse vient d'une IA : on ne garde que ce qui a la bonne forme. */
-export function checkReading(raw: unknown, year = new Date().getFullYear()): Reading | null {
-  const r = (raw ?? {}) as Record<string, unknown>
-  // Sur beaucoup de bouteilles, le nom du vin est celui du producteur.
-  const name = text(r.name) || text(r.producer) || text(r.appellation)
-  if (!name) return null
-  const known = findAppellation(text(r.appellation))
-  const country = known ? FRANCE : text(r.country)
-  const from = yearOr(r.drink_from, year + 100)
-  const to = yearOr(r.drink_to, year + 100)
-  const ordered = from !== null && to !== null && from <= to
-  return {
-    name,
-    producer: text(r.producer),
-    vintage: yearOr(r.vintage, year),
-    color: known?.colors[0] === "bulles" ? "bulles" : (COLORS.find((c) => c.id === r.color)?.id ?? null),
-    country,
-    region: known?.region ?? (country === FRANCE || !country ? (APPELLATIONS.find((a) => a.region === text(r.region))?.region ?? "") : text(r.region)),
-    appellation: known?.name ?? text(r.appellation),
-    sheet: {
-      from: ordered ? from : null,
-      to: ordered ? to : null,
-      temp: text(r.serving_temperature),
-      open: text(r.opening),
-      aromas: words(r.aromas),
-      dishes: words(r.dishes),
-      grapes: words(r.grapes),
-      about: text(r.about),
-    },
-  }
 }

@@ -1,5 +1,4 @@
 import type { Worker } from "tesseract.js"
-import { aiReady, AiError, askAi } from "./ai"
 import { understand, type Line, type Reading } from "./label"
 import { shrink, type Zone } from "./photo"
 
@@ -29,7 +28,8 @@ const WHOLE: Zone = { x: 0, y: 0, w: 1, h: 1 }
 const CENTER: Zone = { x: 0.2, y: 0.2, w: 0.6, h: 0.6 }
 const LOW: Zone = { x: 0.2, y: 0.45, w: 0.6, h: 0.4 }
 
-async function readHere(files: File[]): Promise<Reading> {
+/** Lit une bouteille sur une ou plusieurs photos, sans rien envoyer. */
+export async function scan(files: File[]): Promise<Reading> {
   const worker = await getReader()
   const lines: Line[] = []
   for (const file of files) {
@@ -54,18 +54,4 @@ async function readHere(files: File[]): Promise<Reading> {
     }
   }
   return understand(lines)
-}
-
-/** Lit une bouteille sur une ou plusieurs photos : par l'IA reliée, sinon sur l'appareil. */
-export async function scan(files: File[], onProblem: (why: string) => void): Promise<Reading> {
-  if (aiReady())
-    try {
-      // La photo entière montre la bouteille, le zoom rend les petites lettres lisibles.
-      const views = files.flatMap((f) => (files.length > 1 ? [shrink(f, 1600)] : [shrink(f, 1280), shrink(f, 1280, 1, 0.85, CENTER)]))
-      return await askAi(await Promise.all(views))
-    } catch (e) {
-      console.warn("Lecture par IA impossible, lecture sur l'appareil", e)
-      onProblem(e instanceof AiError ? e.message : "L'IA ne répond pas.")
-    }
-  return readHere(files)
 }

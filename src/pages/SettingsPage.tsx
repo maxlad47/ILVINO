@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { toast } from "sonner"
-import { AiCard } from "@/components/AiCard"
 import { CellarEditor } from "@/components/CellarEditor"
 import { Page } from "@/components/Page"
 import { SyncPanel } from "@/components/SyncPanel"
@@ -26,10 +25,6 @@ export function SettingsPage({ cellar }: { cellar: Cellar }) {
       <section className="mt-14 border-t pt-8">
         <h2 className="mb-3 text-2xl">Synchronisation</h2>
         <SyncPanel />
-      </section>
-      <section className="mt-10 border-t pt-8">
-        <h2 className="mb-3 text-2xl">Lecture des étiquettes</h2>
-        <AiCard />
       </section>
     </Page>
   )

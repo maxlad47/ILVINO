@@ -1,8 +1,8 @@
 import { expect, test } from "vitest"
 import { APPELLATIONS, findAppellation } from "@/data/appellations"
 import { exceptionNames, guideFor } from "@/data/guide"
-import { parseAnswer, pickModels, QUESTION } from "@/lib/ask"
-import { checkReading, understand } from "@/lib/label"
+import { CHATEAUX } from "@/data/houses"
+import { understand } from "@/lib/label"
 import { sheetOf } from "@/lib/sheet"
 import type { Wine } from "@/lib/wine"
 
@@ -87,28 +87,14 @@ test("verdict selon l'année", () => {
   expect(sheetOf(wine({ appellation: "Barolo", region: "Piémont" }), 2026).verdict).toBeNull()
 })
 
-test("la réponse en ligne est contrôlée", () => {
-  expect(checkReading({}, 2026)).toBeNull()
-  expect(checkReading({ name: "", producer: "Ruinart", appellation: "Champagne", color: "rose" }, 2026)).toMatchObject({ name: "Ruinart", color: "bulles" })
-  const r = checkReading({ name: "Lagrange", appellation: "saint julien", vintage: 3000, color: "vert", drink_from: 2040, drink_to: 2030, aromas: "x" }, 2026)!
-  expect(r).toMatchObject({ appellation: "Saint-Julien", region: "Bordeaux", vintage: null, color: null })
-  expect(r.sheet).toMatchObject({ from: null, to: null, aromas: [] })
+test("reconnaît un château célèbre, sans contredire l'étiquette", () => {
+  for (const c of CHATEAUX) expect(findAppellation(c.appellation), c.name).toBeDefined()
+  expect(read("CHATEAU", "PONTET CANFT", "2015", "Grand Vin de Bordeaux")).toMatchObject({ name: "Château Pontet-Canet", appellation: "Pauillac", vintage: 2015, color: "rouge" })
+  expect(read("Château d'Yquem", "2009")).toMatchObject({ name: "Château d'Yquem", appellation: "Sauternes", color: "moelleux" })
+  expect(read("CHATEAU LATOUR", "MORGON")).toMatchObject({ name: "Château Latour", appellation: "Morgon" })
 })
 
-test("relit la réponse d'une IA, même mal présentée", () => {
-  const json = '{"name":"Château Roumieu","vintage":2019,"color":"moelleux","country":"France","appellation":"Sauternes","drink_from":2025,"drink_to":2044,"aromas":["Miel"]}'
-  const want = { name: "Château Roumieu", vintage: 2019, appellation: "Sauternes", region: "Bordeaux", color: "moelleux" }
-  expect(parseAnswer(json)).toMatchObject(want)
-  expect(parseAnswer(`Voici :\n\`\`\`json\n${json}\n\`\`\`\nSanté !`)).toMatchObject(want)
-  expect(parseAnswer(json.replace(/"/g, "”").replace("}", ",}"))).toMatchObject(want)
-  expect(parseAnswer("Je ne vois pas de vin.")).toBeNull()
-  expect(parseAnswer("")).toBeNull()
-  expect(QUESTION).toContain('"name"')
-})
-
-test("choisit des modèles gratuits qui lisent les images", () => {
-  const m = (id: string, ...input_modalities: string[]) => ({ id, architecture: { input_modalities } })
-  const all = [m("x/texte:free", "text"), m("a/autre:free", "text", "image"), m("nvidia/nemotron-3.5-super-vl:free", "text", "image"), m("google/gemma-26b:free", "text", "image"), m("google/gemma-31b:free", "text", "image"), m("openai/payant", "text", "image")]
-  expect(pickModels(all)).toEqual(["google/gemma-31b:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-26b:free", "openrouter/free"])
-  expect(pickModels([])).toEqual(["openrouter/free"])
+test("une maison présente partout donne le nom, pas l'appellation", () => {
+  expect(read("E. GUIGAL", "COTES DU RHONE", "2020")).toMatchObject({ name: "Guigal", appellation: "Côtes du Rhône", vintage: 2020 })
+  expect(read("LOUIS LATOUR").appellation).toBe("")
 })

@@ -1,12 +1,12 @@
-import { Camera, Images, LoaderCircle, Sparkles } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Camera, Images, LoaderCircle } from "lucide-react"
+import { buttonVariants } from "@/components/ui/button"
 import type { Reading } from "@/lib/label"
 import { cn } from "@/lib/utils"
 
-type Props = { state: Reading | "busy" | "failed" | null; photo: string | null; onPhoto: (file: File) => void; onMore: (file: File) => void; problem: string | null; onRetry: () => void }
+type Props = { state: Reading | "busy" | "failed" | null; photo: string | null; onPhoto: (file: File) => void; onMore: (file: File) => void }
 
 /** Photographier l'étiquette remplit la fiche. */
-export function ScanCard({ state, photo, onPhoto, onMore, problem, onRetry }: Props) {
+export function ScanCard({ state, photo, onPhoto, onMore }: Props) {
   const pick = (send = onPhoto) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ""
@@ -36,14 +36,6 @@ export function ScanCard({ state, photo, onPhoto, onMore, problem, onRetry }: Pr
                 ? `Il me manque ${new Intl.ListFormat("fr").format(missing as string[])}. Vérifie le reste.`
                 : "Tout est rempli, vérifie et range."}
           </p>
-          {problem && (
-            <>
-              <p className="text-sm text-muted-foreground">{problem} J'ai lu sans IA, c'est moins fiable.</p>
-              <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onRetry}>
-                <Sparkles /> Réessayer avec l'IA
-              </Button>
-            </>
-          )}
           {missing.length > 0 && (
             <label className={buttonVariants({ variant: "outline", size: "sm", className: cn("min-h-11", focus) })}>
               <Camera /> Ajouter le dos ou le col

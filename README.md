@@ -8,7 +8,7 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 2**, Ma cave (meuble, étagères, ajout, dégustation, journal) : fait
 - **Étape 3**, fiche bouteille et statut à garder / à boire / à boire vite : fait
 - **Étape 4**, Découvrir : carte interactive, goût en jauges, leçons, mots expliqués, progression : fait
-- **Étape 5**, lecture d'étiquette : fait, sur l'appareil ou par IA gratuite
+- **Étape 5**, lecture d'étiquette : fait, sur l'appareil, sans compte ni IA
 - Étape 6, guide d'achat et alerte d'apogée
 
 ## Développer
@@ -31,10 +31,8 @@ npm run build
 - `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.
 - `src/lib/sync.ts` échange avec Supabase : la modification la plus récente gagne.
 - `src/data/guide.ts` donne les repères de garde, goût, service, arômes et accords par appellation.
-- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract). `src/lib/ai.ts` relie le compte
-  OpenRouter gratuit de l'utilisateur (OAuth PKCE) et interroge un modèle gratuit. L'accès reste sur l'appareil, aucun coût.
-  La photo entière et un zoom sur l'étiquette sont envoyés ; si un modèle est saturé, le suivant prend le relais.
-- `src/data/houses.ts` liste les maisons de Champagne reconnues sans IA.
+- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract), photo entière puis zooms contrastés. Aucune photo n'est envoyée à une IA.
+- `src/lib/label.ts` comprend le texte lu, avec les maisons et châteaux connus de `src/data/houses.ts`.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)
