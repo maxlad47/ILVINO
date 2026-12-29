@@ -24,7 +24,7 @@ function backOf(wine: Wine) {
 }
 
 /**
- * La bouteille sur scène, à tourner du doigt. L'image habituelle tient la place le temps que la 3D
+ * La bouteille dans la lumière, à tourner du doigt. L'image habituelle tient la place le temps que la 3D
  * arrive, et reste là si l'appareil ne sait pas l'afficher.
  */
 export function Stage({ wine, back = wine, shared, className }: { wine: Wine; /** Vin dont le dos donne les conseils, s'il est plus précis. */ back?: Wine; shared?: string; className?: string }) {
@@ -128,7 +128,7 @@ export function Stage({ wine, back = wine, shared, className }: { wine: Wine; /*
         </motion.div>
       </div>
       <p
-        className={cn("pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 text-[15px] text-[#d8cdbb] transition-opacity duration-500", show && hint ? "opacity-100 delay-[1.6s]" : "opacity-0")}
+        className={cn("pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 text-[15px] text-muted-foreground transition-opacity duration-500", show && hint ? "opacity-100 delay-[1.6s]" : "opacity-0")}
         aria-hidden
       >
         <Rotate3d className="size-4.5" /> Fais-la tourner

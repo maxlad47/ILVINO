@@ -88,7 +88,7 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
         <X className="!size-6" />
       </Button>
       <div className="relative mx-auto grid max-w-5xl px-6 pt-[env(safe-area-inset-top)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-16 lg:py-8">
-        <Stage wine={wine} shared={`bottle-${wine.id}`} className="-mx-6 lg:sticky lg:top-8 lg:mx-0 lg:[mask-composite:intersect] lg:[mask-image:linear-gradient(90deg,transparent,#000_14%_86%,transparent),linear-gradient(transparent,#000_9%)] lg:[--tall:min(56dvh,34rem)]" />
+        <Stage wine={wine} shared={`bottle-${wine.id}`} className="-mx-6 lg:sticky lg:top-8 lg:mx-0 lg:[--tall:min(56dvh,34rem)]" />
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.14 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
           <h1 ref={title} tabIndex={-1} className="mt-3 text-center text-[2.125rem] leading-[1.08] outline-none [overflow-wrap:anywhere] lg:mt-12 lg:text-left lg:text-6xl">

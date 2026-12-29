@@ -399,7 +399,7 @@ function WinePage({ name, region, colors, start, wines }: { name: string; region
   const line = DISCOVER[region].stars.find((s) => s.name === name && s.color === color)?.line
   return (
     <Page title={name} fallback={`/decouvrir/region/${region}`}>
-      <Stage wine={{ ...wine, appellation: "" }} back={wine} className="-mx-5 -mt-3 overflow-hidden [--tall:min(42dvh,120vw)] sm:mx-0 sm:rounded-3xl" />
+      <Stage wine={{ ...wine, appellation: "" }} back={wine} className="-mx-5 -mt-3 [--tall:min(42dvh,120vw)] sm:mx-0" />
       <div className="mt-4 flex items-center gap-6">
         <div className="min-w-0 flex-1">
           {line && <p className="text-lg"><Explain>{line}</Explain></p>}

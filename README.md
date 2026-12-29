@@ -10,7 +10,7 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 4**, Découvrir : carte interactive, goût en jauges, leçons, mots expliqués, progression : fait
 - **Étape 5**, lecture d'étiquette : fait, sur l'appareil, sans compte ni IA
 - **Étape 6**, guide d'achat (idées par couleur et budget, liste d'envies) et alerte d'apogée sur l'écran Cave : fait
-- **Étape 7**, vitrine, bouteille en 3D sur scène, quiz, recherche et accords dans Découvrir : fait
+- **Étape 7**, vitrine, bouteille en 3D, quiz, recherche et accords dans Découvrir : fait
 
 ## Développer
 

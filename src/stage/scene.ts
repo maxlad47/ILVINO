@@ -1,6 +1,6 @@
 import {
   CanvasTexture, CylinderGeometry, DirectionalLight, DoubleSide, Group, LatheGeometry, LinearSRGBColorSpace, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  MeshStandardMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3,
+  MeshStandardMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SRGBColorSpace, Vector2, Vector3,
   WebGLRenderer, type Material, type Object3D,
 } from "three"
 import type { Wine } from "@/lib/wine"
@@ -23,94 +23,30 @@ const EYE = 24 // sa hauteur
 const KEY = 2.3
 const FILL = 1.1
 
-// ————— Décor : rideau, faisceaux, scène laquée et rampe d'ampoules, dans un seul dessin —————
+// ————— Décor : du noir et une seule lumière douce, qui s'éteint avant les bords —————
 
 const DECOR = /* glsl */ `
-uniform vec2 uSize; uniform float uFoot, uScale, uTime, uVeil; uniform vec3 uSpots; uniform float uBulbs;
+uniform vec2 uSize; uniform float uFoot, uScale, uPower, uVeil;
 varying vec2 vUv;
-const vec3 WARM = vec3(1., .80, .52);
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-// Faisceau d'un projecteur posé en a, visant b.
-float beam(vec2 p, vec2 a, vec2 b, float wide){
-  vec2 d = b - a; float l = length(d); d /= l; vec2 q = p - a;
-  float along = dot(q, d), off = abs(q.x*d.y - q.y*d.x);
-  float w = .35 + wide * along / l;
-  return pow(smoothstep(w, 0., off), 1.5) * smoothstep(-.5, 1.5, along) * (.22 + 1.5*exp(-along*.11)) * smoothstep(l*1.12, l*.8, along);
-}
 void main(){
   vec2 p = (vUv * uSize - vec2(uSize.x * .5, uFoot)) / uScale;
-  float top = (uSize.y - uFoot) / uScale + 1.5;
-  float power = dot(uSpots, vec3(.27, .46, .27));
-  float edge = -5.6 + .010 * p.x * p.x;      // bord arrondi de la scène
-  float wall = 3.4;                          // là où le rideau touche le sol
-  vec3 col = vec3(0.);
-
-  // Rideau de velours
-  float sway = sin(uTime * .35 + p.x * .2) * .10;
-  float x = p.x + sway * smoothstep(wall, top, p.y) + .5 * sin(p.y * .05 + p.x * .5);
-  float fold = .5 + .5 * sin(x * 1.9 + 1.4 * sin(x * .43));
-  float fine = .5 + .5 * sin(x * 5.1 + 2. * sin(x * .9));
-  float shade = pow(fold, 1.7) * .86 + fine * .10 + .04;
-  float halo = exp(-dot(p - vec2(0., 15.), p - vec2(0., 15.)) / 330.);
-  float low = exp(-pow(p.y - wall, 2.) / 60.) * exp(-p.x * p.x / 150.);
-  vec3 velvet = mix(vec3(.10, .002, .007), vec3(.44, .016, .026), shade * shade) * shade;
-  vec3 curtain = velvet * (.035 + power * (.72 * halo + .42 * low));
-  curtain *= mix(.55, 1., smoothstep(wall, wall + 2.5, p.y));
-
-  // Plancher laqué
-  float depth = (wall - p.y) / (wall - edge);
-  float pool = exp(-(p.x*p.x/95. + (p.y+.3)*(p.y+.3)/5.2));
-  float plank = .93 + .07 * noise(vec2(p.x * .9 / (.5 + depth), 3.));
-  vec3 boards = vec3(.034, .016, .009) * plank * (.35 + 2.2 * power * exp(-p.x*p.x/260.));
-  boards += vec3(1., .72, .42) * pool * power * .26 * plank;
-  boards += velvet * power * .10 * exp(-(wall - p.y) * .55);
-  boards *= 1. - .82 * exp(-(p.x*p.x/15. + (p.y-.15)*(p.y-.15)/.62));   // ombre du pied
-  float onfloor = smoothstep(wall + .25, wall - .5, p.y);
-
-  // Tranche de la scène, puis le noir de la salle
-  float lip = smoothstep(edge + .06, edge - .06, p.y);
-  vec3 front = vec3(.020, .012, .010) * exp((p.y - edge) * .8);
-
-  col = mix(curtain, boards, onfloor);
-  col = mix(col, front, lip);
-
-  if (uVeil < .5) {
-    float haze = .72 + .5 * noise(p * .22 + vec2(uTime * .10, -uTime * .06)) * noise(p * .5 - vec2(uTime * .07, 0.));
-    float cones = uSpots.x * beam(p, vec2(-11.5, top), vec2(1.5, -.5), 5.6) + uSpots.y * 1.15 * beam(p, vec2(0., top), vec2(0., -.5), 6.4) + uSpots.z * beam(p, vec2(11.5, top), vec2(-1.5, -.5), 5.6);
-    col += vec3(1., .58, .25) * cones * haze * .085;
-    for (int i = -1; i < 2; i++) {
-      float on = i < 0 ? uSpots.x : i > 0 ? uSpots.z : uSpots.y;
-      vec2 q = p - vec2(float(i) * 11.5, top - 1.2);
-      col += WARM * on * .55 * exp(-dot(q, q) * .55);
-    }
-    // Poussière dans la lumière
-    for (int k = 0; k < 3; k++) {
-      float s = 1.6 + float(k) * .9;
-      vec2 g = p / s + vec2(uTime * .035 * (float(k) - 1.), -uTime * .05);
-      vec2 c = floor(g); vec2 o = .2 + .6 * vec2(hash(c + float(k) * 17.), hash(c + 5.3 + float(k)));
-      float d = length(fract(g) - o) * s;
-      float lit = step(.62, hash(c + 9.1)) * (.5 + .5 * sin(uTime * (.6 + hash(c)) + hash(c) * 40.));
-      col += WARM * lit * min(cones, 1.) * smoothstep(.10, .0, d) * .55;
-    }
-  }
-
-  // Petites ampoules le long de la scène
-  float gap = 2.35; float near = floor(p.x / gap + .5);
-  for (int j = -2; j < 3; j++) {
-    float n = near + float(j); float bx = n * gap;
-    float wave = clamp(uBulbs * 14. - abs(n) * .8, 0., 1.) * (.90 + .10 * sin(uTime * 1.7 + n * 2.1));
-    vec2 q = p - vec2(bx, -5.55 + .010 * bx * bx);
-    float r2 = dot(q, q);
-    col += wave * (vec3(1., .93, .78) * smoothstep(.36, .22, sqrt(r2)) + WARM * (.36 * exp(-r2 * 2.6) + .028 * exp(-r2 * .42)));
-  }
-
-  // La salle avale les bords
-  col *= smoothstep(-uFoot / uScale, -uFoot / uScale + 2.4, p.y);
-  float alpha = uVeil < .5 ? 1. : smoothstep(.35, -.1, p.y) * mix(.70, 1., smoothstep(.0, -5.4, p.y));
-  col = pow(max(col, 0.), vec3(1. / 2.2));
-  col += (hash(gl_FragCoord.xy) - .5) / 200.;
+  float up = p.y - 17.;
+  // Halo derrière la bouteille, un peu de lumière qui tombe d'en haut, et sa flaque au sol.
+  float side = p.x / (uSize.x * .5 / uScale);
+  float halo = exp(-(side*side / .115 + up*up / 125.));
+  float wide = 5. + .16 * max(34. - p.y, 0.);
+  float fall = exp(-p.x*p.x / (wide*wide)) * smoothstep(-1., 9., p.y) * smoothstep(1., .3, vUv.y);
+  float pool = exp(-(p.x*p.x / 48. + (p.y+.2)*(p.y+.2) / 2.6));
+  pool *= 1. - .85 * exp(-(p.x*p.x / 15. + (p.y-.1)*(p.y-.1) / .5));
+  float light = .115 * halo + .010 * fall + .075 * pool;
+  // Rien ne touche les bords : la scène se fond dans la page.
+  vec2 e = min(vUv, 1. - vUv);
+  light *= smoothstep(0., .24, e.x) * smoothstep(0., .16, e.y);
+  vec3 col = vec3(1., .975, .94) * light * uPower;
+  float alpha = uVeil < .5 ? 1. : smoothstep(.35, -.1, p.y) * mix(.74, 1., smoothstep(.0, -5., p.y));
+  col = pow(col, vec3(1. / 2.2));
+  col += (hash(gl_FragCoord.xy) - .5) / 160. * smoothstep(0., .02, light);
   gl_FragColor = vec4(col, alpha);
 }`
 
@@ -150,13 +86,11 @@ function studio(renderer: WebGLRenderer, dark: boolean) {
     scene.add(o)
   }
   const box = (w: number, h: number) => new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map, side: DoubleSide, toneMapped: false }))
-  add(box(dark ? 62 : 48, 62), [-46, 20, 42], dark ? 5.5 : 4.2, [1, 0.95, 0.88])
-  add(box(11, 62), [60, 18, 14], 4.6, [1, 0.9, 0.78])
-  add(box(16, 64), [-34, 17, -40], 1.3, [1, 0.35, 0.3])
-  add(box(16, 64), [34, 17, -40], 1.3, [1, 0.35, 0.3])
-  add(box(60, 34), [0, 70, 26], 3.2, [1, 0.86, 0.66])
-  // La rampe d'ampoules se reflète en petits points dans le verre.
-  for (let i = -7; i <= 7; i++) add(new Mesh(new SphereGeometry(0.75, 12, 8), new MeshBasicMaterial({ toneMapped: false })), [i * 7.5, 15.2 + i * i * 0.12, 52 - i * i * 0.55], 26, [1, 0.8, 0.5])
+  add(box(dark ? 62 : 48, 62), [-46, 20, 42], dark ? 5.5 : 4.2, [1, 0.98, 0.95])
+  add(box(11, 62), [60, 18, 14], 4.6, [1, 0.97, 0.92])
+  add(box(14, 64), [-36, 17, -40], 1.6, [1, 1, 1])
+  add(box(14, 64), [36, 17, -40], 1.6, [1, 1, 1])
+  add(box(60, 34), [0, 70, 26], 3.2, [1, 0.96, 0.9])
   const pmrem = new PMREMGenerator(renderer)
   const target = pmrem.fromScene(scene, 0, 1, 400, { size: 512, position: new Vector3(0, 16, 0) })
   pmrem.dispose()
@@ -207,7 +141,7 @@ function glass(shape: Shape, color: Look, view: { value: Vector2 }) {
         vec2 away = (vAt.xz - 2. * dot(vAt.xz, uView) * uView) / r;
         float facing = smoothstep(cos(${(HALF + 0.03).toFixed(3)}), cos(${(HALF - 0.03).toFixed(3)}), away.y) * smoothstep(-.2, .2, vAt.y - uPaper[0]) * smoothstep(-.2, .2, uPaper[1] - vAt.y);
         float behind = smoothstep(cos(${(HALF_BACK + 0.03).toFixed(3)}), cos(${(HALF_BACK - 0.03).toFixed(3)}), -away.y) * smoothstep(-.2, .2, vAt.y - uPaper[2]) * smoothstep(-.2, .2, uPaper[3] - vAt.y);
-        float panel = mix(.80, .36, max(facing, behind));
+        float panel = mix(.80, .5, max(facing, behind));
         panel *= smoothstep(.06, .72, nv) * (.55 + .45 * nv);
         panel *= mix(.16, 1., smoothstep(.0, 5.5, vAt.y + 1.6 * nv)) * (1. + .5 * exp(-pow((vAt.y - .7) / .35, 2.))) * mix(1.25, .8, smoothstep(5., 22., vAt.y));
         panel *= mix(.8, 1., wet);
@@ -307,7 +241,7 @@ export async function createStage(o: StageOptions): Promise<StageView> {
   const view = { value: new Vector2(0, 1) }
   const env = studio(renderer, o.wine.color === "rouge")
   const uniforms = {
-    uSize: { value: new Vector2(1, 1) }, uFoot: { value: 0 }, uScale: { value: 1 }, uTime: { value: 0 }, uSpots: { value: new Vector3() }, uBulbs: { value: 0 },
+    uSize: { value: new Vector2(1, 1) }, uFoot: { value: 0 }, uScale: { value: 1 }, uPower: { value: 0 },
   }
   const decor = new Scene().add(quad(uniforms, 0))
   const veil = new Scene().add(quad(uniforms, 1))
@@ -317,9 +251,9 @@ export async function createStage(o: StageOptions): Promise<StageView> {
   const set = (object: Object3D) => {
     const s = new Scene()
     s.environment = env.texture
-    const key = new DirectionalLight(0xfff2e0, KEY)
+    const key = new DirectionalLight(0xfffaf2, KEY)
     key.position.set(-20, 60, 70)
-    const fill = new DirectionalLight(0xffeedd, FILL)
+    const fill = new DirectionalLight(0xfff8f0, FILL)
     fill.position.set(50, 40, 60)
     s.add(object, key, fill)
     return { scene: s, key, fill }
@@ -344,12 +278,9 @@ export async function createStage(o: StageOptions): Promise<StageView> {
     const t = (now - started) / 1000
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
-    // Les projecteurs s'allument l'un après l'autre, puis la rampe.
-    const on = o.calm ? 1 : 0
-    uniforms.uSpots.value.set(on || rise(t, 0.5, 0.35), on || rise(t, 0.15, 0.4), on || rise(t, 0.8, 0.35))
-    uniforms.uBulbs.value = on || rise(t, 0.7, 1.1)
-    uniforms.uTime.value = o.calm ? 0 : t
-    const power = 0.22 + 0.78 * (on || rise(t, 0.15, 0.9))
+    // La lumière monte doucement.
+    const power = o.calm ? 1 : 0.15 + 0.85 * rise(t, 0.1, 1.3)
+    uniforms.uPower.value = power
     for (const s of [real, twin]) {
       s.scene.environmentIntensity = power
       s.key.intensity = KEY * power
@@ -358,7 +289,7 @@ export async function createStage(o: StageOptions): Promise<StageView> {
     angle += speed * dt
     speed *= Math.exp(-dt * 1.9)
     if (Math.abs(speed) < 0.01) speed = 0
-    // Entrée en scène : un demi-tour qui ralentit jusqu'à l'étiquette.
+    // À l'arrivée : un léger tour qui ralentit jusqu'à l'étiquette.
     const intro = o.calm || touched ? 0 : -1.25 * (1 - rise(t, 0, 1.9)) ** 2
     const a = angle + intro
     hero.rotation.y = mirror.rotation.y = a
@@ -369,7 +300,8 @@ export async function createStage(o: StageOptions): Promise<StageView> {
     renderer.render(veil, camera)
     renderer.clearDepth()
     renderer.render(real.scene, camera)
-    if (!o.calm || speed) ask()
+    // Une fois tout posé, plus rien à redessiner : la batterie se repose.
+    if (speed || (!o.calm && t < 2)) ask()
   }
   const ask = () => {
     if (!frame && visible && ready && !document.hidden) frame = requestAnimationFrame(draw)
