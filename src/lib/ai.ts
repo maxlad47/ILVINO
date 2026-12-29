@@ -76,28 +76,44 @@ const freeModels = () =>
 /** Raison lisible par l'utilisateur. */
 export class AiError extends Error {}
 
-export async function askAi(photos: string[]): Promise<Reading> {
-  const res = await fetch(`${SITE}/api/v1/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      models: await freeModels(),
-      temperature: 0,
-      messages: [{ role: "user", content: [{ type: "text", text: QUESTION }, ...photos.map((url) => ({ type: "image_url", image_url: { url } }))] }],
-    }),
-    signal: AbortSignal.timeout(60_000),
-  }).catch(() => {
-    throw new AiError("L'IA ne répond pas.")
-  })
+type Answer = { choices?: { message?: { content?: unknown } }[]; error?: { message?: string } }
+
+/** Interroge un seul modèle. `null` : pas de réponse utilisable, un autre peut réussir. */
+async function askOne(model: string, photos: string[]): Promise<Reading | null> {
+  let res: Response
+  let body: Answer | null
+  try {
+    res = await fetch(`${SITE}/api/v1/chat/completions`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0,
+        messages: [{ role: "user", content: [{ type: "text", text: QUESTION }, ...photos.map((url) => ({ type: "image_url", image_url: { url } }))] }],
+      }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    body = (await res.json().catch(() => null)) as Answer | null
+  } catch {
+    return null
+  }
   if (res.status === 401) {
     await disconnectAi()
     throw new AiError("L'IA n'est plus reliée. Reconnecte-la.")
   }
-  if (res.status === 429 || res.status === 402) throw new AiError("Limite gratuite atteinte pour le moment.")
-  if (res.status === 404) throw new AiError("Autorise les modèles gratuits dans les réglages de confidentialité d'OpenRouter.")
-  const body = (await res.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null
+  // La limite du compte vaut pour tous les modèles ; un modèle saturé ne concerne que lui.
+  if (res.status === 429 && /per-day/.test(body?.error?.message ?? "")) throw new AiError("Limite gratuite du jour atteinte. L'IA revient demain.")
+  if (res.status === 404 && /data policy|privacy/i.test(body?.error?.message ?? ""))
+    throw new AiError("Autorise les modèles gratuits dans les réglages de confidentialité d'OpenRouter.")
   const answer = body?.choices?.[0]?.message?.content
-  const reading = typeof answer === "string" ? parseAnswer(answer) : null
-  if (!reading) throw new AiError("L'IA n'a pas reconnu la bouteille.")
-  return reading
+  return typeof answer === "string" ? parseAnswer(answer) : null
+}
+
+/** Essaie les modèles l'un après l'autre jusqu'à une vraie réponse. */
+export async function askAi(photos: string[]): Promise<Reading> {
+  for (const model of await freeModels()) {
+    const reading = await askOne(model, photos)
+    if (reading) return reading
+  }
+  throw new AiError("Les IA gratuites sont saturées pour le moment.")
 }

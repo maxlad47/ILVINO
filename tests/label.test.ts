@@ -58,7 +58,19 @@ test("n'invente pas la couleur quand l'appellation en a plusieurs", () => {
 
 test("alsace et champagne", () => {
   expect(read("TRIMBACH", "RIESLING", "ALSACE", "2021")).toMatchObject({ appellation: "Alsace Riesling", color: "blanc", vintage: 2021 })
-  expect(read("Champagne Bollinger", "BRUT")).toMatchObject({ name: "Champagne Bollinger", appellation: "Champagne", color: "bulles" })
+  expect(read("Champagne Bollinger", "BRUT")).toMatchObject({ name: "Bollinger", appellation: "Champagne", color: "bulles" })
+})
+
+test("reconnaît une grande maison, même mal lue", () => {
+  const ruinart = { name: "Ruinart Rosé", appellation: "Champagne", region: "Champagne", color: "bulles", vintage: null }
+  expect(read("Ruinart", "HAMPAGNE", "Rosé", "1729")).toMatchObject(ruinart)
+  expect(read("Quinart", "CHAMPAGNE", "Rosé")).toMatchObject(ruinart)
+  // Un nom court ou un prénom ne suffit pas sans « Champagne ».
+  expect(read("DOMAINE KRUG", "MORGON")).toMatchObject({ name: "Domaine Krug", appellation: "Morgon" })
+})
+
+test("ne prend pas un bout de mot pour un nom", () => {
+  expect(understand([{ text: "uart", confidence: 82, size: 9 }], 2026).name).toBe("")
 })
 
 test("une photo illisible ne donne rien d'inventé", () => {
@@ -77,6 +89,7 @@ test("verdict selon l'année", () => {
 
 test("la réponse en ligne est contrôlée", () => {
   expect(checkReading({}, 2026)).toBeNull()
+  expect(checkReading({ name: "", producer: "Ruinart", appellation: "Champagne", color: "rose" }, 2026)).toMatchObject({ name: "Ruinart", color: "bulles" })
   const r = checkReading({ name: "Lagrange", appellation: "saint julien", vintage: 3000, color: "vert", drink_from: 2040, drink_to: 2030, aromas: "x" }, 2026)!
   expect(r).toMatchObject({ appellation: "Saint-Julien", region: "Bordeaux", vintage: null, color: null })
   expect(r.sheet).toMatchObject({ from: null, to: null, aromas: [] })
@@ -95,7 +108,7 @@ test("relit la réponse d'une IA, même mal présentée", () => {
 
 test("choisit des modèles gratuits qui lisent les images", () => {
   const m = (id: string, ...input_modalities: string[]) => ({ id, architecture: { input_modalities } })
-  const all = [m("x/texte:free", "text"), m("a/autre:free", "text", "image"), m("google/gemma-26b:free", "text", "image"), m("google/gemma-31b:free", "text", "image"), m("openai/payant", "text", "image")]
-  expect(pickModels(all)).toEqual(["google/gemma-31b:free", "google/gemma-26b:free", "openrouter/free"])
+  const all = [m("x/texte:free", "text"), m("a/autre:free", "text", "image"), m("nvidia/nemotron-3.5-super-vl:free", "text", "image"), m("google/gemma-26b:free", "text", "image"), m("google/gemma-31b:free", "text", "image"), m("openai/payant", "text", "image")]
+  expect(pickModels(all)).toEqual(["google/gemma-31b:free", "nvidia/nemotron-3.5-super-vl:free", "google/gemma-26b:free", "openrouter/free"])
   expect(pickModels([])).toEqual(["openrouter/free"])
 })

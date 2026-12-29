@@ -33,6 +33,8 @@ npm run build
 - `src/data/guide.ts` donne les repères de garde, goût, service, arômes et accords par appellation.
 - `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract). `src/lib/ai.ts` relie le compte
   OpenRouter gratuit de l'utilisateur (OAuth PKCE) et interroge un modèle gratuit. L'accès reste sur l'appareil, aucun coût.
+  La photo entière et un zoom sur l'étiquette sont envoyés ; si un modèle est saturé, le suivant prend le relais.
+- `src/data/houses.ts` liste les maisons de Champagne reconnues sans IA.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)

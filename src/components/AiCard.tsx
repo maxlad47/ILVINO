@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { connectAi, disconnectAi, useAi } from "@/lib/ai"
 
 /** Relier une IA gratuite : un lien, une seule fois. */
-export function AiCard({ before }: { before?: () => Promise<void> }) {
+export function AiCard({ before, scanned }: { before?: () => Promise<void>; scanned?: boolean }) {
   const on = useAi()
   const [busy, setBusy] = useState(false)
 
@@ -30,7 +30,8 @@ export function AiCard({ before }: { before?: () => Promise<void> }) {
 
   return (
     <div className="space-y-3">
-      <Button type="button" variant="outline" className="w-full" disabled={busy} onClick={() => void connect()}>
+      {scanned && <p>Lu sans IA, c'est peu fiable. Relie-la une fois : je relis cette photo juste après.</p>}
+      <Button type="button" variant={scanned ? "default" : "outline"} className="w-full" disabled={busy} onClick={() => void connect()}>
         <Sparkles /> Relier une IA gratuite
       </Button>
       <p className="text-sm text-muted-foreground">

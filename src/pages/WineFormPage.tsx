@@ -43,6 +43,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [reading, setReading] = useState<Reading | "busy" | "failed" | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   const ai = useAi()
 
   // Une nouvelle photo rend caduque la lecture précédente.
@@ -69,7 +70,8 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     files.current = all
     const mine = ++turn.current
     setReading("busy")
-    const [picture, read] = await Promise.allSettled([shrink(all[0]), scan(all, (why) => void toast(why))])
+    setProblem(null)
+    const [picture, read] = await Promise.allSettled([shrink(all[0]), scan(all, (why) => mine === turn.current && setProblem(why))])
     if (mine !== turn.current) return
     if (picture.status === "rejected") {
       setReading(null)
@@ -179,10 +181,10 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
 
   return (
     <Page title={wine ? "Modifier le vin" : "Nouvelle bouteille"}>
-      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} onMore={(f) => void scanLabel(f, true)} />}
+      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} onMore={(f) => void scanLabel(f, true)} problem={ai ? problem : null} onRetry={() => void readAll(files.current, true, typeof reading === "object" ? reading : null)} />}
       {isNew && !ai && reading !== "busy" && (
         <div className="mb-8">
-          <AiCard before={async () => void (files.current.length && (await local.setMeta("draft", { files: files.current, at: Date.now() } satisfies Draft)))} />
+          <AiCard scanned={reading !== null} before={async () => void (files.current.length && (await local.setMeta("draft", { files: files.current, at: Date.now() } satisfies Draft)))} />
         </div>
       )}
       <form onSubmit={submit} noValidate className="space-y-6" inert={reading === "busy"}>
