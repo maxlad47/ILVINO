@@ -10,6 +10,7 @@ const base = "/ILVINO/"
 export default defineConfig({
   base,
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  worker: { format: "es" },
   plugins: [
     react(),
     tailwindcss(),
@@ -19,12 +20,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp}"],
         // Le lecteur d'étiquettes est lourd : gardé hors ligne après la première photo.
-        globIgnores: ["**/tesseract-core*", "**/worker.min*"],
+        globIgnores: ["**/reader-*", "**/producers-*"],
         runtimeCaching: [
           {
-            urlPattern: /\/(assets\/(tesseract-core|worker\.min)|ocr\/)/,
+            urlPattern: /\/(assets\/(ort-wasm|reader-|producers-)|ocr\/)/,
             handler: "CacheFirst",
-            options: { cacheName: "lecteur", expiration: { maxEntries: 6 } },
+            options: { cacheName: "lecteur-2", expiration: { maxEntries: 8 } },
           },
         ],
       },

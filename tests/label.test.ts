@@ -3,11 +3,13 @@ import { APPELLATIONS, findAppellation } from "@/data/appellations"
 import { exceptionNames, guideFor } from "@/data/guide"
 import { CHATEAUX } from "@/data/houses"
 import { understand } from "@/lib/label"
+import { readPhoto, type Line } from "@/lib/ocr"
 import { sheetOf } from "@/lib/sheet"
 import type { Wine } from "@/lib/wine"
 
-const lines = (...t: string[]) => t.map((text, i) => ({ text, confidence: 90, size: 30 - i }))
-const read = (...t: string[]) => understand(lines(...t), 2026)
+/** Une ligne posée au milieu de l'étiquette. `row` : son rang, de haut en bas. */
+const line = (text: string, row = 0, p: Partial<Line> = {}): Line => ({ text, confidence: 90, size: 0.06 - row * 0.001, x: 0.2, y: 0.1 + row * 0.08, w: 0.4, pass: 0, ...p })
+const read = (...t: string[]) => understand(t.map((text, i) => line(text, i)), [], 2026)
 
 test("chaque appellation a un conseil complet dans chacune de ses couleurs", () => {
   for (const a of APPELLATIONS)
@@ -39,10 +41,43 @@ test("recolle un nom sur deux lignes et tolère une faute de lecture", () => {
   expect(read("Domaine Mestre", "CHATEAUNEUF DU PAPF")).toMatchObject({ appellation: "Châteauneuf-du-Pape", vintage: null })
 })
 
-test("départage plusieurs passages et ignore une année douteuse", () => {
-  const pass = (name: string, confidence: number) => [{ text: "CHATEAU DES", confidence: 90, size: 2 }, { text: name, confidence, size: 4 }]
-  const r = understand([...pass("RANTES", 91), ...pass("KARANTES", 87), ...pass("IKARANTES", 49), ...pass("IKARANTES", 72), { text: "2008", confidence: 60, size: 9 }], 2026)
-  expect(r).toMatchObject({ name: "Château des Karantes", vintage: null })
+test("l'année : ni médaille, ni fondation, ni année douteuse", () => {
+  const year = (...l: Line[]) => understand(l, [], 2026).vintage
+  expect(year(line("Médaille d'Or"), line("2017", 0, { y: 0.17 }), line("2012", 5))).toBe(2012)
+  expect(year(line("LYON 2018"))).toBeNull()
+  expect(year(line("Maison fondée en 1961"))).toBeNull()
+  expect(year(line("2008", 0, { confidence: 50 }))).toBeNull()
+  expect(year(line("2035"))).toBeNull()
+  // Coupée par un dessin, espacée, ou une lettre prise pour un chiffre.
+  expect(year(line("20", 0, { w: 0.05 }), line("15", 0, { x: 0.5, w: 0.05 }))).toBe(2015)
+  expect(year(line("2 0 2 1"))).toBe(2021)
+  expect(year(line("2O19"))).toBe(2019)
+})
+
+test("réunit les morceaux d'une ligne et les mots collés", () => {
+  expect(understand([line("CHATEAU", 0, { w: 0.15 }), line("MARGEROTS", 0, { x: 0.38, w: 0.2 })], [], 2026).name).toBe("Château Margerots")
+  expect(read("CHATEAUGRIOTTE", "AppellationCollioure")).toMatchObject({ name: "Château Griotte", appellation: "Collioure" })
+})
+
+test("les producteurs connus corrigent une faute, sans déformer un nom bien lu", () => {
+  const see = (text: string, confidence: number) => understand([line(text, 0, { confidence })], ["Château Ramafort", "Château Gazinet"], 2026).producer
+  expect(see("CHATEAU RAMAPORT", 88)).toBe("Château Ramafort")
+  expect(see("CHATEAU LEZINET", 100)).toBe("Château Lezinet")
+})
+
+test("le nom le plus précis l'emporte, et les vins du monde ont leur pays", () => {
+  expect(read("Château Test", "FRANCS", "COTES DE BORDEAUX").appellation).toBe("Francs Côtes de Bordeaux")
+  expect(read("CASALVENTO", "CHIANTI", "2021")).toMatchObject({ appellation: "Chianti", country: "Italie", region: "Toscane", color: "rouge" })
+  expect(read("UTES CÔTES DE BEA").appellation).toBe("Bourgogne Hautes-Côtes de Beaune")
+  expect(read("HÉRITAGE").appellation).toBe("")
+})
+
+test("redresse une bouteille couchée", async () => {
+  const turns: number[] = []
+  const photo = { width: 100, height: 100, view: async (_z: unknown, _s: number, turn: number) => (turns.push(turn), { width: 100, height: 100, data: new Uint8Array([turn / 90]) }) }
+  const ocr = { recognize: async ({ data }: { data: Uint8Array }) => (data[0] === 3 ? [{ text: "SANCERRE", confidence: 0.99, box: { x: 10, y: 10, width: 60, height: 10 } }] : []) }
+  expect((await readPhoto(ocr as never, photo as never)).map((l) => l.text)).toEqual(["SANCERRE"])
+  expect(turns).toEqual([0, 90, 270, 180])
 })
 
 test("ne confond pas adresse, fondation et appellation", () => {
@@ -70,11 +105,11 @@ test("reconnaît une grande maison, même mal lue", () => {
 })
 
 test("ne prend pas un bout de mot pour un nom", () => {
-  expect(understand([{ text: "uart", confidence: 82, size: 9 }], 2026).name).toBe("")
+  expect(understand([line("uart", 0, { confidence: 50 })], [], 2026).name).toBe("")
 })
 
 test("une photo illisible ne donne rien d'inventé", () => {
-  expect(understand([{ text: "|| x3 ~", confidence: 20, size: 9 }], 2026)).toMatchObject({ name: "", appellation: "", vintage: null, color: null })
+  expect(understand([line("|| x3 ~", 0, { confidence: 20 })], [], 2026)).toMatchObject({ name: "", appellation: "", vintage: null, color: null })
 })
 
 const wine = (p: Partial<Wine>) => ({ appellation: "Saint-Julien", region: "Bordeaux", color: "rouge", vintage: 2016, ...p }) as Wine

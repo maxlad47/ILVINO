@@ -31,7 +31,11 @@ npm run build
 - `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.
 - `src/lib/sync.ts` échange avec Supabase : la modification la plus récente gagne.
 - `src/data/guide.ts` donne les repères de garde, goût, service, arômes et accords par appellation.
-- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract), photo entière puis zooms contrastés. Aucune photo n'est envoyée à une IA.
+- L'étiquette est lue sur l'appareil, rien n'est envoyé : `src/lib/scan.ts` ouvre la photo, `src/lib/reader.ts` (dans son propre fil) fait tourner
+  le lecteur PP-OCRv6 (Apache 2.0, réduit aux lettres latines, `public/ocr/`), `src/lib/ocr.ts` redresse la bouteille et s'approche de l'étiquette,
+  `src/lib/label.ts` en tire année, producteur, appellation et couleur.
+- `src/data/producers.json` (6 600 producteurs) est tiré d'[Open Food Facts](https://world.openfoodfacts.org) par `art/producers.py`. Ce fichier est sous
+  licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `src/data/more.ts` ajoute les appellations rares, les IGP et le reste du monde.
 - `src/lib/label.ts` comprend le texte lu, avec les maisons et châteaux connus de `src/data/houses.ts`.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 

@@ -1,4 +1,5 @@
 import type { Color } from "@/lib/wine"
+import { MORE_FRANCE, WORLD } from "./more"
 
 export type Appellation = { name: string; region: string; colors: Color[] }
 
@@ -41,12 +42,23 @@ const RAW: Record<string, string> = {
     "Bergerac:rbs, Côtes de Bergerac:rm, Pécharmant:r, Monbazillac:m, Saussignac:m, Montravel:rb, Cahors:r, Madiran:r, Pacherenc du Vic-Bilh:mb, Jurançon:m, Jurançon Sec:b, Béarn:rsb, Irouléguy:rsb, Gaillac:rbsem, Fronton:rs, Buzet:rbs, Côtes de Duras:rbsm, Côtes du Marmandais:rbs, Marcillac:rs, Saint-Mont:rbs, Tursan:rbs, Brulhois:rs, Côtes de Gascogne:brs, Comté Tolosan:rbs",
 }
 
-export const APPELLATIONS: Appellation[] = Object.entries(RAW).flatMap(([region, list]) =>
-  list.split(", ").map((entry) => {
-    const [name, codes] = entry.split(":")
-    return { name, region, colors: [...codes].map((c) => CODES[c]) }
-  }),
-)
+const parse = (raw: Record<string, string>): Appellation[] =>
+  Object.entries(raw).flatMap(([region, list]) =>
+    list.split(", ").map((entry) => {
+      const [name, codes] = entry.split(":")
+      return { name, region, colors: [...codes].map((c) => CODES[c]) }
+    }),
+  )
+
+/** Les appellations présentées dans Découvrir. */
+export const APPELLATIONS = parse(RAW)
+/** Toutes celles de France, IGP comprises. */
+export const FRENCH = [...APPELLATIONS, ...parse(MORE_FRANCE)]
+/** Celles du monde, avec leur pays. */
+export const FOREIGN: (Appellation & { country: string })[] = Object.entries(WORLD).flatMap(([where, list]) => {
+  const [country, region] = where.split("|")
+  return parse({ [region]: list }).map((a) => ({ ...a, country }))
+})
 
 export const REGIONS = Object.keys(RAW)
 
@@ -61,13 +73,13 @@ export const normalize = (s: string) =>
 
 export function findAppellation(name: string) {
   const n = normalize(name)
-  return APPELLATIONS.find((a) => normalize(a.name) === n)
+  return FRENCH.find((a) => normalize(a.name) === n)
 }
 
 export function searchAppellations(query: string, limit = 6): Appellation[] {
   const q = normalize(query)
   if (!q) return []
-  return APPELLATIONS.map((a) => {
+  return FRENCH.map((a) => {
     const n = normalize(a.name)
     const score = n === q ? 0 : n.startsWith(q) ? 1 : ` ${n}`.includes(` ${q}`) ? 2 : n.includes(q) ? 3 : 9
     return { a, score }

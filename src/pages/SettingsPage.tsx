@@ -26,6 +26,9 @@ export function SettingsPage({ cellar }: { cellar: Cellar }) {
         <h2 className="mb-3 text-2xl">Synchronisation</h2>
         <SyncPanel />
       </section>
+      <p className="mt-14 text-sm text-muted-foreground">
+        Noms de producteurs tirés d'<a className="underline" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, sous licence ODbL.
+      </p>
     </Page>
   )
 }

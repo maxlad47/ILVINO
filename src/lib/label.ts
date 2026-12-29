@@ -1,9 +1,7 @@
-import { APPELLATIONS, findAppellation, normalize, type Appellation } from "@/data/appellations"
+import { findAppellation, FOREIGN, FRENCH, normalize, type Appellation } from "@/data/appellations"
 import { CHATEAUX, HOUSES, MERCHANTS } from "@/data/houses"
-import type { Color } from "./wine"
-
-/** Une ligne lue sur la photo. `size` : hauteur des lettres. */
-export type Line = { text: string; confidence: number; size: number }
+import type { Line } from "./ocr"
+import { FRANCE, type Color } from "./wine"
 
 /** Ce qui a été compris. Un champ vide n'a pas été trouvé. */
 export type Reading = {
@@ -26,133 +24,397 @@ function distance(a: string, b: string) {
   return row[b.length]
 }
 
-// Adresse, mentions légales : elles citent des villages qui ne sont pas l'appellation.
-const LEGAL = /mis en|teille|au (chateau|domaine)\b|\b\d{5}\b|\d+ ?(cl|ml|vol)\b|contient|sulfite|produ[ci]t|proprietaire|viticulteur|negociant|recoltant|france$/
-const NOT_A_NAME = /^(grand vin|vin |cru |premier|appellation|rouge|blanc|rose|brut|cuvee$|reserve$|millesime|cabernet|merlot|syrah|chardonnay|sauvignon|pinot|riesling|red wine|white wine|sud de)/
-const HOUSE = /^(chateau|chateaux|domaine|domaines|clos|mas|maison|cave|caves|champagne|abbaye|prieure|vignobles?|villa|bastide|tour)\b/
+const HOUSE_WORD = "chateau|chateaux|domaine|domaines|clos|mas|maison|cave|caves|cellier|celliers|champagne|abbaye|prieure|vignobles?|vignerons|villa|bastide|tenuta|cantina|cantine|bodegas?|weingut|quinta|castello|fattoria|podere|poderi|finca|vina|adega|herdade|casa"
+const HOUSE = new RegExp(`^(la |les |le )?(${HOUSE_WORD})\\b`)
+// Adresse, mentions légales, dos de bouteille : elles citent des villages qui ne sont pas l'appellation.
+const LEGAL = /mis en|\bmise en\b|bouteille|bottled|imbottigliat|embotellad|\b\d{5}\b|\bf ?\d{4}|\d+ ?(cl|ml|vol|l)\b|\bvol\b|alc\b|sulfit|sulphit|solfit|produ[ci]t|proprietaire|viticulteur|negociant|recoltant|eleveur|\b(tel|www|http|com|fr)\b|agriculture|certifi|contient|contains|enthalt|grossesse|alcool|consommation|consommer|servir|accompagne|\blot\b|recycl|\btri\b/
+const COMPANY = /\b(scea|earl|sarl|gaec|sca|sas|sa|scev|ets|gfa|sc)\b/g
+const MEDAL = /concours|medaille|medal|\bgold\b|\bsilver\b|decanter|gilbert|gaillard|hachette|\bguide\b|challenge|mundus|citadelles|\bor\b|\bargent\b|bronze|feminalise|vignerons independants|trophy|award|\bprix\b|foire|\b(lyon|macon|paris|bruxelles) (19|20)\d\d/
+const SINCE = /depuis|since|fonde|founded|\best(d|ablished)?\b|etabli|\banno\b|dal\b|fondata|desde|seit|gegrundet|maison de|generation|classe|classement|1855/
+const YEAR_WORD = /millesime|recolte|vintage|vendange|cosecha|annata|harvest|jahrgang|colheita|cuvee/
 
-function findIn(lines: string[]): Appellation | undefined {
-  let best: { a: Appellation; rank: number } | undefined
-  // Une appellation peut tenir sur deux lignes.
-  const places = [...lines, ...lines.slice(1).map((l, i) => `${lines[i]} ${l}`)].map((l) => l.split(" "))
-  const declared = lines.filter((l) => /appellation|controlee|protegee/.test(l)).join(" ")
-  for (const a of APPELLATIONS) {
-    const target = normalize(a.name)
-    const size = target.split(" ").length
-    // Un nom court n'admet aucune faute : trop de voisins.
-    const tolerance = target.length < 8 ? 0 : Math.floor(target.length / 7)
-    for (const words of places) {
-      for (let i = 0; i + size <= words.length; i++) {
-        const d = distance(words.slice(i, i + size).join(" "), target)
-        if (d > tolerance) continue
-        const rank = target.length - d * 3 + (a.name === a.region ? -20 : 0) + (declared.includes(target) ? 12 : 0)
-        if (!best || rank > best.rank) best = { a, rank }
-      }
-    }
-  }
-  return best?.a
-}
-
-/** Cherche un nom connu dans les lignes. `tolerance` : fautes de lecture admises selon la longueur du nom. */
-function findKnown<T extends { key: string }>(lines: string[], list: T[], tolerance: (length: number) => number): T | undefined {
-  let best: { known: T; rank: number } | undefined
-  // Un nom peut tenir sur deux lignes.
-  const places = [...lines, ...lines.slice(1).map((l, i) => `${lines[i]} ${l}`)].map((l) => l.split(" "))
-  for (const known of list) {
-    const size = known.key.split(" ").length
-    const allowed = tolerance(known.key.length)
-    for (const words of places)
-      for (let i = 0; i + size <= words.length; i++) {
-        const d = distance(words.slice(i, i + size).join(" "), known.key)
-        const rank = known.key.length - d * 3
-        if (d <= allowed && (!best || rank > best.rank)) best = { known, rank }
-      }
-  }
-  return best?.known
-}
-
-const SMALL = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "sur"])
+const RED = /\b(merlot|cabernet|syrah|shiraz|grenache|garnacha|carignan|pinot (noir|nero)|gamay|malbec|cot|mourvedre|tempranillo|sangiovese|nebbiolo|barbera|dolcetto|zinfandel|primitivo|negroamaro|nero d avola|montepulciano|tannat|mondeuse|pinotage|carmenere|cinsault|aglianico|corvina|monastrell|niellucciu|sciaccarellu|braucol|fer servadou|negrette|lagrein|teroldego)\b/
+const WHITE = /\b(chardonnay|sauvignon blanc|riesling|gewurztraminer|sylvaner|silvaner|viognier|chenin|semillon|pinot (gris|blanc|grigio|bianco)|vermentino|vermentinu|rolle|marsanne|roussanne|aligote|colombard|melon|savagnin|picpoul|muscat|verdejo|albarino|alvarinho|trebbiano|garganega|gruner|edelzwicker|auxerrois|grillo|fiano|falanghina|greco|pecorino|catarratto|macabeu|petit manseng|gros manseng|jacquere|altesse|ugni blanc)\b/
+// Mots qui ne sont jamais, à eux seuls, le nom d'un vin.
+const PLAIN = new Set(
+  "vin vins wine wein vino vinho de du des la le les l d et en au aux a the of di del della grand grande grands vieilles vignes cru crus classe classes premier 1er bourgeois appellation origine controlee controle protegee protege aoc aop igp indication geographique doc docg do denominazione denominacion origen origine controllata garantita qualificada protetta protegida rouge blanc blancs rose brut sec demi doux extra dry red white rosso bianco rosato tinto blanco rosado reserve reserva riserva crianza cuvee prestige tradition selection speciale special superieur millesime recolte vendange vendanges tardives bio biologique organic vegan nouveau primeur france italia italy spain espana germany produit product francais french fut futs chene eleve elevage vieilli merlot cabernet sauvignon franc syrah shiraz grenache cinsault carignan chardonnay pinot noir gris riesling gewurztraminer sylvaner muscat gamay malbec mourvedre semillon viognier chenin tempranillo garnacha sangiovese nero sur lie methode traditionnelle ancestrale pays medaille or argent bronze sans sulfites ajoutes bordeaux bourgogne alsace loire rhone provence languedoc sud ouest est nord bouteille mis fondee maison depuis since ab eco cert ecocert ce contient propriete chateau domaine recoltant independant vigneron vignerons independants par by from vol alc cl ml gastronomie paris macon lyon concours general agricole medal gold silver membre fruite gourmand leger puissant sud privada privee ecologico vegan friendly wine selected maitre vigneron superiore classico annata anno de d l un une notre nos votre vous ab bouteilles contents bottles up haut bas fragile manuelle manuelles vallee val".split(" "),
+)
+const SMALL = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "sur", "di", "del", "della", "y", "à"])
 
 /** « CHÂTEAU DES KARANTES » devient « Château des Karantes ». */
 export const titled = (s: string) =>
   s
     .toLowerCase()
-    .replace(/\bchateau(x?)(?!\p{L})/gu, "château$1")
+    .replace(/\bch[aâàäã]teau(x?)(?!\p{L})/gu, "château$1")
     .split(/\s+/)
-    .map((w, i) => (i && SMALL.has(w) ? w : w.replace(/(^|[-'’])(\p{L})/gu, (m, sep: string, c: string, at: number) => (at === 0 && /^[dl]['’]/.test(w) ? m : sep + c.toUpperCase()))))
+    .map((w, i) => (i && SMALL.has(w) ? w : w.replace(/(^|[-'’.])(\p{L})/gu, (m, sep: string, c: string, at: number) => (at === 0 && i > 0 && /^[dl]['’]/.test(w) ? m : sep + c.toUpperCase()))))
     .join(" ")
 
-const clean = (s: string) => s.replace(/[^\p{L}\p{N}'’&.\- ]+/gu, " ").replace(/\s+/g, " ").trim()
+const clean = (s: string) =>
+  s
+    .replace(/(\p{Ll})(\p{Lu}\p{Ll})/gu, "$1 $2")
+    // « Chateaw », « hateau », « Chatear » : le mot le plus courant, souvent mal lu.
+    .replace(/^c?h[aâàäã]t[eé]a[uwrnl]?(?=\s|$)/iu, "Château")
+    .replace(/^(vin|red|white)(rouge|blanc|ros[ée]|wine)$/iu, "$1 $2")
+    .replace(/[~·•_]/g, "-")
+    .replace(/^omaine\b/iu, "Domaine")
+    // Le lecteur colle parfois les mots : « CHÂTEAUGRIOTTE », « AppellationCollioure ».
+    .replace(/^(ch[aâàäã]teau(?!neuf|meillant|roux|briant|thierry|vieux)|domaine|appellation|champagne)(?=\p{L}{3})/iu, "$1 ")
+    .replace(/(\p{L})(contr[ôo]l[ée]e|prot[ée]g[ée]e)$/iu, "$1 $2")
+    .replace(/\bsaint[ée]milion/iu, "Saint-Émilion")
+    .replace(/[^\p{L}\p{N}'’&.\-/ ]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[-'’. ]+|[-'’ ]+$/g, "")
 
-export function understand(lines: Line[], year = new Date().getFullYear()): Reading {
-  const sure = lines.map((l) => ({ ...l, text: clean(l.text) })).filter((l) => l.confidence >= 35 && l.text.replace(/[^\p{L}\p{N}]/gu, "").length >= 3)
-  const plain = sure.map((l) => normalize(l.text))
-  const main = plain.filter((l) => !LEGAL.test(l))
-  const all = ` ${plain.join(" ")} `
+type Read = Line & { plain: string; words: string[]; legal: boolean }
 
-  const years = sure
-    .filter((_, i) => !/depuis|since|fonde|\best\b|etabli/.test(plain[i]))
-    .flatMap((l) => [...l.text.matchAll(/(?<!\d)(19[5-9]\d|20\d\d)(?!\d)/g)].map((m) => ({ y: Number(m[1]), size: l.size, confidence: l.confidence })))
-    // Une fausse année fausserait l'apogée : lue nettement, ou deux fois.
-    .filter((v, _, every) => v.y <= year && (v.confidence >= 80 || (v.confidence >= 55 && every.filter((o) => o.y === v.y).length > 1)))
-    .sort((a, b) => b.size - a.size)
+/** Vrai si `b` est écrit juste sous `a`. */
+const below = (a: Read, b: Read) =>
+  a.pass === b.pass && a !== b && b.y > a.y + Math.min(a.size, b.size) * 0.4 && b.y - a.y < Math.max(a.size, b.size) * 2.6 && b.x < a.x + a.w && b.x + b.w > a.x
 
-  let found = findIn(main)
-  if (found?.region === "Alsace" || / alsace /.test(all)) {
-    // Cépage et région sont écrits à part : « Alsace » puis « Riesling ».
-    found = APPELLATIONS.find((a) => a.region === "Alsace" && a.name !== "Alsace" && normalize(a.name).split(" ").every((w) => all.includes(` ${w} `))) ?? found
+/** Suites de mots d'une ligne, ou à cheval sur la ligne du dessous, sans espaces. */
+function* runs(lines: Read[], max: number): Generator<{ text: string; at: number; whole: boolean; plain: boolean }> {
+  for (let at = 0; at < lines.length; at++) {
+    const { words } = lines[at]
+    const under = lines.slice(at + 1, at + 5).find((l) => below(lines[at], l))
+    const all = [...words, ...(under?.words ?? [])]
+    const trivial = all.map((w) => PLAIN.has(w) || /^\d+$/.test(w))
+    for (let i = 0; i < words.length; i++) {
+      let text = ""
+      let plain = true
+      for (let j = i; j < Math.min(all.length, i + max); j++) {
+        text += all[j]
+        plain &&= trivial[j]
+        const end = j < words.length ? words.length : all.length
+        // Seul sur sa ligne, aux mots courants près : « RULLY 1ER CRU ».
+        yield { text, at, plain, whole: trivial.slice(0, i).every(Boolean) && trivial.slice(j + 1, end).every(Boolean) }
+      }
+    }
+  }
+}
+
+/** Réunit les morceaux d'une même ligne : « Les » et « Charmes-Godard ». */
+function joinRows(lines: Read[], rebuild: (l: Line) => Read): Read[] {
+  const left = [...lines].sort((a, b) => a.x - b.x)
+  const rows: Read[] = []
+  while (left.length) {
+    let row = left.shift()!
+    for (;;) {
+      const i = left.findIndex((o) => {
+        const ratio = o.size / row.size
+        const gap = o.x - row.x - row.w
+        return o.pass === row.pass && ratio > 0.45 && ratio < 2.2 && gap > -0.7 * Math.min(o.size, row.size) && gap < (SMALL.has(row.words.at(-1) ?? "") ? 2.5 : 0.9) * Math.min(o.size, row.size) && Math.abs(o.y + o.size / 2 - row.y - row.size / 2) < 0.7 * Math.min(o.size, row.size) + 0.1 * Math.max(o.size, row.size) && !/^\d+$/.test(o.plain) && !/^\d+$/.test(row.plain)
+      })
+      if (i < 0) break
+      const [o] = left.splice(i, 1)
+      row = rebuild({ ...row, text: `${row.text}${o.x - row.x - row.w < 0.1 * row.size && row.text.length < 4 && !SMALL.has(row.plain) ? "" : " "}${o.text}`, w: o.x + o.w - row.x, y: Math.min(row.y, o.y), size: Math.max(row.size, o.size), confidence: Math.min(row.confidence, o.confidence) })
+    }
+    rows.push(row)
+  }
+  return rows.sort((a, b) => a.pass - b.pass || a.y - b.y)
+}
+
+const squash = (s: string) => normalize(s).replace(/ (et|and) /g, " ").replace(/ /g, "")
+const slips = (length: number) => (length < 6 ? 0 : length < 9 ? 1 : length < 16 ? 2 : 3)
+const letterGap = (a: string, b: string, limit: number) => (Math.abs(a.length - b.length) > limit ? limit + 1 : distance(a, b))
+
+type Place = Appellation & { country: string }
+const PLACES = [...FRENCH.map((a) => ({ ...a, country: FRANCE })), ...FOREIGN].map((a) => ({ a: a as Place, key: squash(a.name) }))
+/** Départements : souvent dans une adresse, rarement le nom du vin. */
+const COUNTY = /^(vaucluse|gard|aude|herault|var|drome|isere|landes|gers|ariege|aveyron|correze|urfe|puydedome|hautemarne|atlantique|bouchesdurhone|alpesmaritimes|alpesdehauteprovence|hautesalpes|agenais|perigord|orleans|estaing)$/
+const REGIONAL = /^(bordeaux|bourgogne|alsace|languedoc|corse|savoie|valdeloire|beaujolais|vindalsace|vindecorse|vindesavoie|vindefrance)$/
+
+function findPlace(lines: Read[]): { place: Place; declared: boolean } | undefined {
+  let best: { place: Place; rank: number; declared: boolean } | undefined
+  const usable = lines.filter((l) => !l.legal)
+  const others: { place: Place; key: string; declared: boolean }[] = []
+  for (const { text, at, whole } of runs(usable, 7)) {
+    // « Héritage » n'est pas « Hermitage ».
+    if (text.length < 4 || text === "heritage") continue
+    const line = usable[at]
+    const declared = /appellation|controlee|protegee|denomina|indication|\b(aoc|aop|igp|doc|docg|do)\b/.test(line.plain)
+    const said = declared || whole
+    // Coupé par la courbure de la bouteille : « UTES CÔTES DE BEA ».
+    if (whole && text.length >= 10 && line.words.length < 6 && !/bordeaux|bourgogne|beaujolais|provence|alsace|languedoc|rhone/.test(text)) {
+      const cut = PLACES.filter((p) => p.key.length > text.length && p.key.includes(text)).sort((x, y) => x.key.length - y.key.length)[0]
+      const rank = text.length + line.size * 20
+      if (cut && (!best || rank > best.rank)) best = { place: cut.a, rank, declared: true }
+    }
+    for (const { a, key } of PLACES) {
+      const foreign = a.country !== FRANCE
+      // Un nom court doit être exact, et seul sur sa ligne : « Aude », « Toro », « Asti ».
+      if (key.length < 6 && !(said && text === key)) continue
+      if (COUNTY.test(key) && !declared && !/\bpays\b/.test(line.plain)) continue
+      const allowed = !said && (foreign || key.length < 9) ? 0 : key.length < 12 ? 1 : slips(key.length)
+      if (Math.abs(text.length - key.length) > allowed) continue
+      const d = letterGap(text, key, allowed)
+      if (d > allowed) continue
+      const story = line.words.length > 7 ? 8 : 0
+      const rank = key.length - d * 3 + (declared ? 12 : whole ? 4 : 0) - story - (REGIONAL.test(key) ? 10 : 0) - (foreign && !said ? 4 : 0) + line.size * 20
+      if (d <= 1) others.push({ place: a, key, declared: said })
+      if (!best || rank > best.rank) best = { place: a, rank, declared: said }
+    }
+  }
+  // « Francs » au-dessus de « Côtes de Bordeaux » : le nom le plus précis l'emporte.
+  const base = best && squash(best.place.name)
+  const finer = base && others.filter((o) => o.key !== base && o.key.endsWith(base) && o.place.country === best!.place.country).sort((x, y) => y.key.length - x.key.length)[0]
+  return finer ? { place: finer.place, declared: finer.declared } : best
+}
+
+const YEAR = /(?<![\d.,/-])(19[5-9]\d|20[0-4]\d)(?![\d/]|[.,]\d)/g
+
+function findVintage(lines: Read[], now: number): number | null {
+  type Seen = { year: number; rank: number }
+  const seen: Seen[] = []
+  const add = (year: number, l: Read, bonus: number) => {
+    if (year > now || year < 1950) return
+    const column = lines.filter((o) => o.pass === l.pass && o !== l && Math.abs(o.x + o.w / 2 - l.x - l.w / 2) < 0.12)
+    const context = column.filter((o) => Math.abs(o.y - l.y) < 0.07)
+    const near = context.map((o) => o.plain).join(" ")
+    // Sur une médaille, l'année touche presque le mot « médaille ».
+    const medal = column.some((o) => MEDAL.test(o.plain) && Math.abs(o.y - l.y) < 2.2 * Math.max(o.size, l.size))
+    if (SINCE.test(l.plain) || (year < 1990 && SINCE.test(near))) return
+    if (MEDAL.test(l.plain) && !YEAR_WORD.test(l.plain)) return
+    seen.push({
+      year,
+      rank: bonus + l.confidence / 10 + Math.min(l.size, 0.08) * 60 + (YEAR_WORD.test(l.plain) || YEAR_WORD.test(near) ? 4 : 0) - (medal ? 12 : 0) - (year < 1990 ? 5 : 0) - (l.words.length > 5 ? 4 : 0) - (l.legal ? 3 : 0),
+    })
+  }
+  for (const l of lines) {
+    // « 2O15 », « 20l5 » : lettres prises pour des chiffres, seulement si la ligne n'est que ça.
+    const alone = l.text.replace(/[\s.\-'’]/g, "")
+    const fixed = alone.length === 4 && /\d.*\d/.test(alone) ? alone.replace(/[oOQD]/g, "0").replace(/[lIi|]/g, "1").replace(/[sS]/g, "5").replace(/B/g, "8") : ""
+    if (/^(19[5-9]\d|20[0-4]\d)$/.test(fixed)) add(Number(fixed), l, 6)
+    else for (const m of l.text.matchAll(YEAR)) add(Number(m[1]), l, 2)
+    // Année coupée par un dessin : « 20 » à gauche, « 15 » à droite.
+    if (/^(19|20)$/.test(alone))
+      for (const r of lines)
+        if (r.pass === l.pass && /^\d\d$/.test(r.text.trim()) && r.x > l.x && Math.abs(r.y - l.y) < l.size * 0.8 && r.size / l.size > 0.6 && r.size / l.size < 1.6) add(Number(alone + r.text.trim()), l, 3)
+  }
+  const total = new Map<number, number>()
+  for (const s of seen) total.set(s.year, Math.max(total.get(s.year) ?? -9, s.rank) + (total.has(s.year) ? 1.5 : 0))
+  const [first] = [...total].sort((a, b) => b[1] - a[1] || b[0] - a[0])
+  // Une fausse année fausserait l'apogée : mieux vaut rien.
+  return first && first[1] >= 7 ? first[0] : null
+}
+
+type Known = { name: string; key: string; core: string }
+const known = (names: string[]): Known[] => names.map((name) => ({ name, key: squash(name), core: squash(normalize(name).replace(new RegExp(`^(${HOUSE_WORD}) (de |du |des |d )?`), "")) }))
+let ready: { from: string[]; list: Known[] } | undefined
+const knownProducers = (names: string[]) => (ready?.from === names ? ready : (ready = { from: names, list: known(names) })).list
+const CHAMPAGNES = known(HOUSES.map((h) => h.name))
+const TRADERS = known(MERCHANTS.map((h) => h.name))
+const ESTATES = CHATEAUX.map((c) => ({ ...c, key: squash(c.name), short: squash(c.key) }))
+
+/** Nom connu écrit sur l'étiquette. Le plus long l'emporte, puis le mieux lu. */
+function findKnown<T extends { key: string }>(lines: Read[], list: T[], allowed: (key: string, whole: boolean) => number, max = 2): { item: T; line: Read; rank: number } | undefined {
+  let best: { item: T; line: Read; rank: number } | undefined
+  const byLength = new Map<number, T[]>()
+  for (const item of list) byLength.set(item.key.length, [...(byLength.get(item.key.length) ?? []), item])
+  for (const { text, at, whole, plain } of runs(lines, 6)) {
+    if (plain) continue
+    for (let n = text.length - max; n <= text.length + max; n++)
+      for (const item of byLength.get(n) ?? []) {
+        const limit = allowed(item.key, whole)
+        if (limit < Math.abs(n - text.length)) continue
+        const d = letterGap(text, item.key, limit)
+        if (d > limit) continue
+        const rank = Math.min(item.key.length, 14) - d * 3 + Math.min(lines[at].size, 0.1) * 80 + (whole ? 3 : 0) - (lines[at].legal ? 3 : 0)
+        if (!best || rank > best.rank) best = { item, line: lines[at], rank }
+      }
+  }
+  return best
+}
+
+type House = { text: string; rank: number; size: number; confidence: number; weak: boolean }
+
+/** Une ligne et celles qui la prolongent juste dessous : « CHÂTEAU » puis « PECH-LATT ». */
+function houseNames(lines: Read[], place?: Place): House[] {
+  const found: House[] = []
+  const placeKey = place ? squash(place.name) : ""
+  const isPlace = (t: string) => placeKey !== "" && letterGap(squash(t), placeKey, 2) <= Math.min(2, slips(placeKey.length))
+  const blocked = (l: Read) => l.legal || isPlace(l.plain) || /^(appellation|grand vin|cru |a |\d)/.test(l.plain) || MEDAL.test(l.plain) || l.words.every((w) => PLAIN.has(w) || /^\d+$/.test(w))
+  lines.forEach((l, i) => {
+    // « SCEA Château Cajus Propriétaire-Récoltant », « mis en bouteille au Château Cajus ».
+    const inside = l.text.match(new RegExp(`(?:^|\\s)((?:ch[âaà]teau|domaine|cave|maison|vignobles|weingut|tenuta|bodegas?)\\s+(?!et\\b|par\\b).{3,40})$`, "iu"))
+    const start = HOUSE.test(l.plain) && !l.legal
+    if (!start && !inside) return
+    if (l.confidence < 60) return
+    let text = start ? l.text : inside![1]
+    text = text.replace(/\s*[-,]?\s*(propri[ée]taire|viticulteur|r[ée]coltant|n[ée]gociant|vigneron|\d{4,5}|france\b|\().*$/iu, "")
+    text = text.replace(/\s[àa]\s+\p{L}.*$/iu, "")
+    const meaning = () => normalize(text).replace(/^(la|les|le) /, "").split(" ").slice(1).filter((w) => !SMALL.has(w) && w.length > 1)
+    const open = () => !meaning().length || SMALL.has(normalize(text).split(" ").at(-1)!)
+    let last = l
+    if (start)
+      for (let step = 0; step < 3 && open(); step++) {
+        const from = last
+        const fits = (o: Read) => o.pass === l.pass && o !== from && o.size / from.size > 0.35 && o.size / from.size < 3.5 && (/\p{L}{3}/u.test(o.text) || SMALL.has(o.plain))
+        const next =
+          lines.find((o) => fits(o) && Math.abs(o.y - from.y) < Math.max(from.size, o.size) && o.x > from.x + from.w * 0.8 && o.x < from.x + from.w + from.size * 2.5)
+          ?? lines.filter((o) => fits(o) && o.y + o.size / 2 > from.y + from.size * 0.65 && o.y - from.y < Math.max(from.size, o.size) * 3.2 && o.x < from.x + from.w && o.x + o.w > from.x).sort((a, b) => a.y - b.y)[0]
+        if (!next || (blocked(next) && !SMALL.has(next.plain)) || next.confidence < 60) break
+        text += ` ${next.text}`
+        last = next
+      }
+    if (!meaning().length || meaning().every((w) => PLAIN.has(w)) || isPlace(meaning().join(" "))) return
+    const legal = l.legal || !start
+    const weak = /^(la |les |le )?(cave|caves|cellier|celliers|maison|casa|villa|vignobles?|vignerons)\b/.test(normalize(text))
+    found.push({ text, weak, size: Math.max(l.size, last.size), confidence: last.confidence, rank: l.confidence / 10 + Math.min(Math.max(l.size, last.size), 0.1) * 80 - (legal ? 6 : 0) - (weak ? 2 : 0) - i * 0.05 + (l.pass % 2 ? 1.5 : 0) })
+  })
+  return found.sort((a, b) => b.rank - a.rank)
+}
+
+const bare = (plain: string) => plain.replace(new RegExp(RED, "g"), " ").replace(new RegExp(WHITE, "g"), " ").split(" ").filter(Boolean)
+
+/** Lignes écrites en grand qui peuvent être le nom du vin. */
+function bigNames(lines: Read[], place?: Place) {
+  const placeKey = place ? squash(place.name) : ""
+  const tallest = Math.max(...lines.map((l) => l.size))
+  return lines
+    .filter((l) => {
+      // Texte courant : une phrase, ou des lettres minuscules à côté du reste.
+      if (l.size < tallest * 0.28 || (/^\p{Ll}/u.test(l.text) && /[.,;]$/.test(l.text)) || l.text.split(" ").filter((w) => /^\p{Ll}{3}/u.test(w) && !SMALL.has(w)).length > 2) return false
+      if (l.legal || l.confidence < 75 || l.words.length > 6 || !/\p{L}{3}/u.test(l.text)) return false
+      if (MEDAL.test(l.plain) || SINCE.test(l.plain) || /appellation|controlee|protegee|denomina|indication|grand vin|vin de |vin d /.test(l.plain)) return false
+      if (/^a /.test(l.plain) || bare(l.plain).every((w) => PLAIN.has(w) || w.length < 3 || /\d/.test(w))) return false
+      const key = squash(l.text)
+      if (place?.region && letterGap(key, squash(place.region), 1) <= 1) return false
+      return !placeKey || (letterGap(key, placeKey, 3) > Math.min(3, placeKey.length > 6 ? Math.max(2, slips(placeKey.length)) : 0) && !(key.length > 4 && placeKey.includes(key)))
+    })
+    .map((l) => ({ line: l, rank: l.size * 100 + l.confidence / 25 + Math.min(l.words.join("").length, 12) / 6 + (l.pass % 2 ? 0.5 : 0) - (l.y < 0.01 ? 8 : 0) }))
+    .sort((a, b) => b.rank - a.rank)
+}
+
+/** Le nom peut tenir sur deux lignes : « EXCELLENCE » et « NATURELLE », « L'Aurore » et « en Gascogne ». */
+function fullName(line: Read, big: Read[], lines: Read[]): string {
+  const like = (o: Read) => o.size / line.size > 0.5 && o.size / line.size < 1.5
+  const over = lines.find((o) => below(o, line) && line.y - o.y < Math.max(o.size, line.size) * 1.7 && ((big.includes(o) && like(o)) || /^(les?|la|l|mon|ma|mes)$/.test(o.plain) || (!o.legal && / (de|du|des)$/.test(o.plain))))
+  const under = lines.find((o) => below(line, o) && o.y - line.y < Math.max(o.size, line.size) * 1.7 && ((big.includes(o) && like(o) && !over) || (/^(en|de|du|des|d|la|le|les) /.test(o.plain) && !o.legal && !PLACES.some((p) => p.key === squash(o.text)))))
+  const full = [over?.text, line.text, under?.text].filter(Boolean).join(" ")
+  return full.split(" ").length > 7 ? line.text : full
+}
+
+/** Comprend les lignes lues sur une ou plusieurs photos. `producers` : noms de producteurs connus. */
+export function understand(raw: Line[], producers: string[] = [], now = new Date().getFullYear()): Reading {
+  const rebuild = (l: Line): Read => {
+    const text = clean(l.text)
+    const plain = normalize(text).replace(COMPANY, " ").replace(/\s+/g, " ").trim()
+    return { ...l, text, plain, words: plain.split(" ").filter((w) => w && w !== "et" && w !== "and"), legal: LEGAL.test(plain) }
+  }
+  const pieces = raw
+    .filter((l) => l.confidence >= 55)
+    .map(rebuild)
+    .filter((l) => /[\p{L}\p{N}]{2}/u.test(l.text.replace(/ /g, "")))
+  const lines = joinRows(pieces, rebuild)
+  const all = ` ${lines.map((l) => l.plain).join(" ")} `
+  const front = ` ${lines.filter((l) => !l.legal && l.words.length < 7).map((l) => l.plain).join(" ")} `
+
+  const vintage = findVintage(pieces, now)
+  let where = findPlace(lines)
+  let place = where?.place
+
+  // Cépage et région sont écrits à part : « Alsace » puis « Riesling ».
+  if (place?.region === "Alsace" || / alsace /.test(all)) {
+    const grape = FRENCH.find((a) => a.region === "Alsace" && /^Alsace [EGMPRSAK]/.test(a.name) && !/Grand Cru/.test(a.name) && normalize(a.name).split(" ").slice(1).every((w) => front.includes(` ${w} `) || (w.length > 7 && front.split(" ").some((o) => letterGap(o, w, 3) <= (w.length > 12 ? 3 : 1)))))
+    place = { ...(grape ?? findAppellation("Alsace")!), country: FRANCE }
   }
 
-  // Un vin qui porte déjà un autre nom d'appellation n'est pas un champagne.
-  // Un nom court ou mal lu n'est cru que si « Champagne » est écrit aussi.
-  const champagne = found?.name === "Champagne"
-  const house = !found || champagne ? findKnown(plain, HOUSES, (n) => (champagne ? (n >= 7 ? 1 : 0) : n >= 7 ? 0 : -1)) : undefined
-  if (house) found = findAppellation("Champagne")
+  // « Bourgogne » puis « Pinot Noir ».
+  const varietal = place?.name === "Bourgogne" && ["Pinot Noir", "Aligoté", "Chardonnay"].find((g) => front.includes(` ${normalize(g)} `))
+  if (varietal) {
+    const a = FRENCH.find((f) => normalize(f.name) === normalize(`Bourgogne ${varietal}`))
+    if (a) place = { ...a, country: FRANCE }
+  }
+
+  // Maison de Champagne : un nom court ou mal lu n'est cru que si « Champagne » est écrit aussi.
+  const sparkling = place?.name === "Champagne" || / champagne /.test(front)
+  const house = !place || sparkling ? findKnown(lines, CHAMPAGNES, (k, whole) => (sparkling ? Math.min(1, slips(k.length + 2)) : k.length >= 7 && whole ? 0 : -1))?.item : undefined
+  if (house) place = { ...findAppellation("Champagne")!, country: FRANCE }
 
   // Un château célèbre doit s'accorder avec l'appellation lue, ou la compléter.
-  const estates = CHATEAUX.filter((c) => {
+  const estates = ESTATES.filter((c) => {
     const a = findAppellation(c.appellation)!
-    return !found || found.name === a.name || (found.name === found.region && found.region === a.region) || a.name.startsWith(`${found.name} `)
+    return !place || place.name === a.name || (place.region === a.region && REGIONAL.test(squash(place.name))) || a.name.startsWith(`${place.name} `)
   })
-  const estate = !house && / c?hateau |petrus/.test(all) ? findKnown(main, estates, (n) => (n >= 8 ? 1 : 0)) : undefined
-  if (estate) found = findAppellation(estate.appellation)
+  const estate = house ? undefined
+    : findKnown(lines, estates, (k) => (k.length > 16 ? 2 : k.length > 14 ? 1 : 0))?.item
+      ?? (/ ch\w{0,3}teau /.test(all) ? findKnown(lines.filter((l) => !l.legal), estates.map((e) => ({ ...e, key: e.short })), (k, whole) => (whole && k.length >= 5 ? (k.length < 9 ? 0 : 1) : k.length >= 8 ? 0 : -1))?.item : undefined)
+  if (estate) place = { ...findAppellation(estate.appellation)!, country: FRANCE }
 
-  const said: Color | null = / rose /.test(all) ? "rose"
-    : / (extra )?brut | cremant /.test(all) ? "bulles"
-    : / moelleux | liquoreux | vendanges tardives /.test(all) ? "moelleux"
-    : / blanc /.test(all) ? "blanc"
-    : / rouge | red wine /.test(all) ? "rouge" : null
-  // Bulles et moelleux s'annoncent sur l'étiquette. Entre rouge, blanc et rosé, on ne devine pas.
-  const still = found?.colors.filter((c) => c === "rouge" || c === "blanc" || c === "rose") ?? []
-  const usual = found && (found.colors[0] === "bulles" || found.colors[0] === "moelleux" || still.length === 1) ? found.colors[0] : null
-  // Un champagne rosé reste une bulle : forme de bouteille et conseils en dépendent.
-  const color = found?.colors[0] === "bulles" ? "bulles" : found ? (said && found.colors.includes(said) ? said : usual) : said
+  // « Grand vin de Bordeaux » donne la région, pas l'appellation.
+  const vague = !house && !estate && place && REGIONAL.test(squash(place.name)) && place.region !== "Alsace"
+    && !lines.some((l) => letterGap(squash(l.text), squash(place!.name), 1) <= 1 || (/appellation|controlee|protegee|\b(aoc|aop)\b/.test(l.plain) && l.plain.includes(normalize(place!.name))) || new RegExp(`${normalize(place!.name)} (rouge|blanc|rose|nouveau|villages|clairet)`).test(l.plain))
 
-  // Les passages se contredisent parfois : on garde la version la plus proche de toutes les autres.
-  const houses: { text: string; confidence: number }[] = []
-  sure.forEach((l, i) => {
-    if (!HOUSE.test(plain[i]) || LEGAL.test(plain[i]) || l.confidence < 50 || plain[i] === normalize(found?.name ?? "")) return
-    // « CHÂTEAU » ou « CHÂTEAU DES » : la suite est sur la ligne d'après.
-    if (plain[i].split(" ").slice(1).some((w) => !SMALL.has(w))) return houses.push(l)
-    const next = sure[i + 1]
-    if (next && next.confidence >= 45 && !LEGAL.test(plain[i + 1]) && !NOT_A_NAME.test(plain[i + 1]) && plain[i + 1] !== normalize(found?.name ?? ""))
-      houses.push({ text: `${l.text} ${next.text}`, confidence: Math.min(l.confidence, next.confidence) })
-  })
-  const gap = (t: string) => houses.reduce((sum, h) => sum + distance(normalize(t), normalize(h.text)), 0)
-  let name = houses.sort((a, b) => gap(a.text) - gap(b.text) || b.confidence - a.confidence)[0]?.text ?? ""
-  const known = house ?? estate ?? (name ? undefined : findKnown(main, MERCHANTS, (n) => (n >= 8 ? 1 : 0)))
-  if (known) name = known.name
-  else if (!name) {
-    // Un bout de mot isolé n'est pas un nom : lu très nettement, ou retrouvé par plusieurs passages.
-    const twice = (t: string) => plain.filter((o) => distance(o, t) <= 1).length > 1
-    const big = sure
-      .filter((l, i) => l.confidence >= 65 && (l.confidence >= 85 || twice(plain[i])) && /\p{L}{4}/u.test(l.text) && !LEGAL.test(plain[i]) && !NOT_A_NAME.test(plain[i]) && !HOUSE.test(plain[i]) && (!found || distance(plain[i], normalize(found.name)) > 3))
-      .sort((a, b) => b.size - a.size)[0]
-    name = big?.text ?? ""
+  // Le nom et le producteur.
+  const base = knownProducers(producers)
+  const written = lines.map((l) => squash(l.text))
+  const spell = (text: string, confidence = 90) => {
+    const key = squash(text)
+    const exact = base.find((p) => p.key === key) ?? (key.length > 6 ? base.find((p) => p.core === key) : undefined)
+    if (exact) return exact.name
+    // La fin du nom est écrite plus loin : « La Cave d'Augustin » puis « Florent ».
+    const longer = key.length > 7 ? base.find((p) => p.key.startsWith(key) && p.key.length - key.length > 3 && written.includes(p.key.slice(key.length))) : undefined
+    if (longer) return longer.name
+    // La base ne corrige que des fautes de lecture : un mot lu nettement reste tel quel.
+    if (confidence >= 98) return titled(text)
+    const core = known([text])[0].core
+    const limit = core.length < 7 ? 0 : core.length < 12 ? 1 : 2
+    let best: Known | undefined
+    let gap = limit + 1
+    for (const p of base) {
+      const d = letterGap(key, p.key, limit)
+      if (d < gap) [best, gap] = [p, d]
+    }
+    return best && best.core[0] === core[0] ? best.name : titled(text)
   }
-  name = known ? name : titled(name.replace(/(?<!\d)(19|20)\d\d(?!\d)/g, "").trim())
-  if (house && / blanc de blancs /.test(all)) name += " Blanc de Blancs"
-  else if (house && / rose /.test(all)) name += " Rosé"
+  const houses = houseNames(lines, place)
+  const ranked = bigNames(lines, place)
+  const big = ranked.map((b) => b.line)
+  const trader = findKnown(lines, TRADERS, (k) => (k.length > 9 ? 2 : k.length > 6 ? 1 : 0))
+  const maker = findKnown(lines.filter((l) => !l.legal || /\b(par|by)\b/.test(l.plain)), base.filter((p) => !place || !p.key.includes(squash(place.name).slice(0, 9))), (k, whole) => (whole ? (k.length < 9 ? 0 : 1) : k.length >= 10 ? 0 : -1), 1)
 
-  return { name, producer: "", vintage: years[0]?.y ?? null, color, country: "", region: found?.region ?? "", appellation: found?.name ?? "" }
+  let producer = ""
+  let name = ""
+  if (house) {
+    producer = house.name
+    name = producer + (/ blanc de blancs /.test(all) ? " Blanc de Blancs" : / rose /.test(front) ? " Rosé" : "")
+  } else if (estate) name = producer = estate.name
+  else {
+    producer = houses[0] ? spell(houses[0].text, houses[0].confidence) : (trader?.item.name ?? maker?.item.name ?? "")
+    const same = (a: string, b: string) => squash(a).includes(squash(b)) || squash(b).includes(squash(a)) || letterGap(squash(a), squash(b), 3) <= 2
+    const top = big.find((b) => !producer || !same(b.text, producer))
+    const estateName = houses[0] && !(houses[0].weak && top && top.size > houses[0].size * 1.3)
+    // Un château donne son nom au vin ; ailleurs, le mot le plus grand est la cuvée.
+    if (estateName) name = producer
+    else {
+      const producerLine = maker && !trader ? maker.line : trader ? trader.line : undefined
+      name = top && (!producerLine || top.size > producerLine.size * 0.9) ? spell(fullName(top, big, lines), top.confidence) : producer || (top ? spell(fullName(top, big, lines), top.confidence) : "")
+    }
+    if (!name && place && !vague) name = place.name
+    // Un vin de cépage sans autre nom : « Gamay Nouveau ».
+    if (!name) name = titled(lines.filter((l) => !l.legal && l.confidence > 85 && l.words.length < 5 && (RED.test(l.plain) || WHITE.test(l.plain))).sort((a, b) => b.size - a.size)[0]?.text ?? "")
+  }
+  name = name.replace(/(?<!\d)(19|20)\d\d(?!\d)/g, "").replace(/\s+/g, " ").trim()
+
+  const said: Color | null = / rose |\brosato\b|\brosado\b|\bclairet\b/.test(front) ? "rose"
+    : / (extra )?brut | cremant | champagne | prosecco | cava | mousseux | spumante | petillant | methode traditionnelle /.test(front) ? "bulles"
+    : / moelleux | liquoreux | vendanges tardives | grains nobles | doux /.test(front) ? "moelleux"
+    : / blanc | white wine | bianco | blanco | branco | vin blanc /.test(front.replace(/ (sauvignon|grenache|pinot|ugni|cheval) blanc /g, " $1 ")) ? "blanc"
+    : / rouge | red wine | rosso | tinto | vin rouge /.test(front) ? "rouge" : null
+  const grape: Color | null = RED.test(front) && !WHITE.test(front) ? "rouge" : WHITE.test(front) && !RED.test(front) ? "blanc" : null
+  const colors = place?.colors ?? []
+  const still = colors.filter((c) => c === "rouge" || c === "blanc" || c === "rose")
+  // Bulles et moelleux s'annoncent sur l'étiquette. Entre rouge, blanc et rosé, on ne devine pas.
+  const usual = colors[0] === "bulles" || colors[0] === "moelleux" || still.length === 1 ? colors[0] : null
+  const fits = (c: Color | null) => (c && (!place || colors.includes(c)) ? c : null)
+  // Un champagne rosé reste une bulle : forme de bouteille et conseils en dépendent.
+  const color = colors[0] === "bulles" ? "bulles" : (fits(said) ?? fits(grape) ?? usual ?? (place ? null : said ?? grape))
+
+  return {
+    name, producer, vintage, color,
+    country: place?.country ?? "",
+    region: place?.region ?? "",
+    appellation: vague ? "" : (place?.name ?? ""),
+  }
 }
