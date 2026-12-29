@@ -8,7 +8,7 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 2**, Ma cave (meuble, étagères, ajout, dégustation, journal) : fait
 - **Étape 3**, fiche bouteille et statut à garder / à boire / à boire vite : fait
 - Étape 4, carte de France et grandes familles
-- **Étape 5**, lecture d'étiquette : fait, sur l'appareil ou avec l'IA de l'utilisateur
+- **Étape 5**, lecture d'étiquette : fait, sur l'appareil ou par IA gratuite
 - Étape 6, guide d'achat et alerte d'apogée
 
 ## Développer
@@ -28,8 +28,8 @@ npm run build
 - `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.
 - `src/lib/sync.ts` échange avec Supabase : la modification la plus récente gagne.
 - `src/data/guide.ts` donne les repères de garde, service, arômes et accords par appellation.
-- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract). `src/lib/ask.ts` partage la photo et une question
-  à l'appli d'IA de l'utilisateur (ChatGPT…), puis relit sa réponse collée. Aucune clé, aucun coût.
+- `src/lib/scan.ts` lit une étiquette sur l'appareil (Tesseract). `src/lib/ai.ts` relie le compte
+  OpenRouter gratuit de l'utilisateur (OAuth PKCE) et interroge un modèle gratuit. L'accès reste sur l'appareil, aucun coût.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)

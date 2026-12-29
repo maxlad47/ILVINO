@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { AppellationField } from "@/components/AppellationField"
 import { Field, Stepper } from "@/components/Field"
 import { Page } from "@/components/Page"
-import { AskCard } from "@/components/AskCard"
+import { AiCard } from "@/components/AiCard"
 import { ScanCard } from "@/components/ScanCard"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { findAppellation, REGIONS } from "@/data/appellations"
 import { freeSlots, place, resize } from "@/lib/cellar"
+import { useAi } from "@/lib/ai"
 import { local } from "@/lib/db"
 import type { Reading } from "@/lib/label"
 import { shrink } from "@/lib/photo"
@@ -29,8 +30,8 @@ const blank = (): Wine => ({
   photoId: "", createdAt: Date.now(),
 })
 
-/** Photos gardées pendant qu'on interroge une autre app. */
-type Draft = { picture: string; photos: string[]; at: number }
+/** Photos gardées pendant qu'on relie l'IA. */
+type Draft = { files: File[]; at: number }
 
 export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cellar; wines: Wine[] }) {
   const [w, setW] = useState<Wine>(() => wine ?? blank())
@@ -42,28 +43,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [reading, setReading] = useState<Reading | "busy" | "failed" | null>(null)
-  const [asked, setAsked] = useState<string[]>([])
-  const [waiting, setWaiting] = useState(false)
-
-  // Retrouve la photo si l'iPhone a fermé l'app pendant la question à l'IA.
-  const isNew = !wine
-  useEffect(() => {
-    if (!isNew) return
-    let gone = false
-    void local.meta<Draft | null>("draft").then((d) => {
-      if (gone || !d || Date.now() - d.at > 3_600_000) return
-      setNewPhoto(d.picture)
-      setAsked(d.photos)
-      setWaiting(true)
-    })
-    return () => {
-      gone = true
-    }
-  }, [isNew])
-  const forget = () => {
-    setWaiting(false)
-    void local.setMeta("draft", null)
-  }
+  const ai = useAi()
 
   // Une nouvelle photo rend caduque la lecture précédente.
   const turn = useRef(0)
@@ -82,22 +62,20 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
   const files = useRef<File[]>([])
   async function scanLabel(file: File, more = false) {
     const before = more && typeof reading === "object" ? reading : null
-    files.current = more ? [...files.current, file].slice(-3) : [file]
+    await readAll(more ? [...files.current, file].slice(-3) : [file], more, before)
+  }
+
+  async function readAll(all: File[], more = false, before: Reading | null = null) {
+    files.current = all
     const mine = ++turn.current
     setReading("busy")
-    forget()
-    const [picture, read, big] = await Promise.allSettled([
-      shrink(files.current[0]),
-      scan(files.current),
-      Promise.all(files.current.map((f) => shrink(f, 1600))),
-    ])
+    const [picture, read] = await Promise.allSettled([shrink(all[0]), scan(all, (why) => void toast(why))])
     if (mine !== turn.current) return
     if (picture.status === "rejected") {
       setReading(null)
       return void toast("Cette image ne peut pas être lue.")
     }
     setNewPhoto(picture.value)
-    setAsked(big.status === "fulfilled" ? big.value : [picture.value])
     if (read.status === "rejected") return setReading("failed")
     const r = read.value
     if (more) {
@@ -125,17 +103,17 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     })
   }
 
-  /** L'IA complète, sans vider ce qu'elle n'a pas trouvé. */
-  function useAnswer(r: Reading) {
-    forget()
-    fill({
-      ...r,
-      producer: r.producer || w.producer,
-      vintage: r.vintage ?? (Number(vintage) || null),
-      color: r.color ?? w.color,
-      ...(r.appellation || r.region ? {} : { appellation: w.appellation, region: w.region, country: w.country }),
+  // Au retour de la connexion à l'IA, reprend la photo déjà faite.
+  const isNew = !wine
+  const resume = useRef(readAll)
+  useEffect(() => {
+    if (!isNew) return
+    void local.meta<Draft | null>("draft").then(async (d) => {
+      if (!d) return
+      await local.setMeta("draft", null)
+      if (Date.now() - d.at < 1_800_000) await resume.current(d.files)
     })
-  }
+  }, [isNew])
 
   function validate() {
     const e: Record<string, string> = {}
@@ -174,7 +152,6 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     try {
       const saved = resize(clean, count, cellar, wines)
       await saveWine(saved, newPhoto ? { id: photoId, url: newPhoto } : undefined)
-      forget()
       back()
       if (!wine) {
         const s = cellar.shelves.find((x) => x.id === saved.bottles[0])
@@ -200,23 +177,14 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
 
   const err = (id: string) => ({ "aria-invalid": !!errors[id], "aria-describedby": errors[id] ? `${id}-error` : undefined })
 
-  const askCard = isNew && asked.length > 0 && reading !== "busy" && (waiting || !(typeof reading === "object" && reading?.sheet)) && (
-        <AskCard
-          photos={asked}
-          waiting={waiting}
-          onAsk={async () => {
-            setWaiting(true)
-            if (newPhoto) await local.setMeta("draft", { picture: newPhoto, photos: asked, at: Date.now() } satisfies Draft)
-          }}
-          onAnswer={useAnswer}
-        />
-      )
-
   return (
     <Page title={wine ? "Modifier le vin" : "Nouvelle bouteille"}>
-      {waiting && askCard}
       {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} onMore={(f) => void scanLabel(f, true)} />}
-      {!waiting && askCard}
+      {isNew && !ai && reading !== "busy" && (
+        <div className="mb-8">
+          <AiCard before={async () => void (files.current.length && (await local.setMeta("draft", { files: files.current, at: Date.now() } satisfies Draft)))} />
+        </div>
+      )}
       <form onSubmit={submit} noValidate className="space-y-6" inert={reading === "busy"}>
         <Field label="Nom du vin" htmlFor="name" error={errors.name}>
           <Input id="name" autoComplete="off" value={w.name} onChange={(e) => set({ name: e.target.value })} {...err("name")} />

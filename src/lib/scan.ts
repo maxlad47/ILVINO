@@ -1,4 +1,5 @@
 import type { Worker } from "tesseract.js"
+import { aiReady, AiError, askAi } from "./ai"
 import { understand, type Line, type Reading } from "./label"
 import { shrink } from "./photo"
 
@@ -39,6 +40,14 @@ async function readHere(photos: string[]): Promise<Reading> {
   return understand(lines)
 }
 
-/** Lit une bouteille sur l'appareil, sur une ou plusieurs photos. */
-export const scan = async (files: File[]): Promise<Reading> =>
-  readHere(await Promise.all(files.flatMap((f) => [shrink(f, 1200, 1, 0.95), shrink(f, 2400, 2, 0.95)])))
+/** Lit une bouteille sur une ou plusieurs photos : par l'IA reliée, sinon sur l'appareil. */
+export async function scan(files: File[], onProblem: (why: string) => void): Promise<Reading> {
+  if (aiReady())
+    try {
+      return await askAi(await Promise.all(files.map((f) => shrink(f, 1600))))
+    } catch (e) {
+      console.warn("Lecture par IA impossible, lecture sur l'appareil", e)
+      onProblem(e instanceof AiError ? e.message : "L'IA ne répond pas.")
+    }
+  return readHere(await Promise.all(files.flatMap((f) => [shrink(f, 1200, 1, 0.95), shrink(f, 2400, 2, 0.95)])))
+}

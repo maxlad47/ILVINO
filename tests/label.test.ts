@@ -1,7 +1,7 @@
 import { expect, test } from "vitest"
 import { APPELLATIONS, findAppellation } from "@/data/appellations"
 import { exceptionNames, guideFor } from "@/data/guide"
-import { parseAnswer, QUESTION } from "@/lib/ask"
+import { parseAnswer, pickModels, QUESTION } from "@/lib/ask"
 import { checkReading, understand } from "@/lib/label"
 import { sheetOf } from "@/lib/sheet"
 import type { Wine } from "@/lib/wine"
@@ -91,4 +91,11 @@ test("relit la réponse d'une IA, même mal présentée", () => {
   expect(parseAnswer("Je ne vois pas de vin.")).toBeNull()
   expect(parseAnswer("")).toBeNull()
   expect(QUESTION).toContain('"name"')
+})
+
+test("choisit des modèles gratuits qui lisent les images", () => {
+  const m = (id: string, ...input_modalities: string[]) => ({ id, architecture: { input_modalities } })
+  const all = [m("x/texte:free", "text"), m("a/autre:free", "text", "image"), m("google/gemma-26b:free", "text", "image"), m("google/gemma-31b:free", "text", "image"), m("openai/payant", "text", "image")]
+  expect(pickModels(all)).toEqual(["google/gemma-31b:free", "google/gemma-26b:free", "openrouter/free"])
+  expect(pickModels([])).toEqual(["openrouter/free"])
 })
