@@ -1,10 +1,16 @@
 import { ClipboardPaste, Copy, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { askOutside, parseAnswer, QUESTION } from "@/lib/ask"
 import type { Reading } from "@/lib/label"
+
+const AIS = [
+  ["ChatGPT", "https://chatgpt.com/"],
+  ["Claude", "https://claude.ai/new"],
+  ["Gemini", "https://gemini.google.com/app"],
+]
 
 type Props = { photos: string[]; waiting: boolean; onAsk: () => Promise<void>; onAnswer: (r: Reading) => void }
 
@@ -23,7 +29,7 @@ export function AskCard({ photos, waiting, onAsk, onAnswer }: Props) {
     // Gardé avant de quitter l'app : l'iPhone peut la fermer entre-temps.
     void onAsk()
     const result = await askOutside(photos)
-    if (result === "copied") toast(canShare ? "Question copiée" : "Question copiée. Colle-la dans ton IA avec la photo.")
+    if (result === "copied") toast(canShare ? "Question copiée" : "Question copiée. Ouvre ton IA, colle-la et ajoute la photo.")
   }
 
   async function paste() {
@@ -40,9 +46,9 @@ export function AskCard({ photos, waiting, onAsk, onAnswer }: Props) {
     return (
       <div className="mb-8">
         <Button type="button" variant="outline" className="w-full" onClick={() => void ask()}>
-          <Sparkles /> Demander à ChatGPT
+          <Sparkles /> Demander à mon IA
         </Button>
-        <p className="mt-2 text-center text-sm text-muted-foreground">Ou une autre IA de ton téléphone. Gratuit, la photo lui est envoyée.</p>
+        <p className="mt-2 text-center text-sm text-muted-foreground">ChatGPT, Claude ou Gemini, même en version gratuite. La photo lui est envoyée.</p>
       </div>
     )
 
@@ -66,6 +72,23 @@ export function AskCard({ photos, waiting, onAsk, onAnswer }: Props) {
           <ClipboardPaste /> Coller la réponse
         </Button>
       )}
+      <div className="text-center">
+        <p className="text-sm text-muted-foreground">Pas dans le menu de partage ? Ouvre-la ici et ajoute la photo.</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {AIS.map(([name, url]) => (
+            <a
+              key={name}
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: "outline", className: "px-2" })}
+              onClick={() => void navigator.clipboard?.writeText(QUESTION).then(() => toast("Question copiée"), () => undefined)}
+            >
+              {name}
+            </a>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap justify-center gap-x-2">
         <Button type="button" variant="ghost" onClick={() => void ask()}><Sparkles /> Renvoyer</Button>
         <Button type="button" variant="ghost" onClick={() => void navigator.clipboard.writeText(QUESTION).then(() => toast("Question copiée"))}><Copy /> Copier la question</Button>
