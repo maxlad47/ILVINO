@@ -1,7 +1,7 @@
-import type { Wine } from "@/lib/wine"
+import { signature, type Wine } from "@/lib/wine"
 import { cn } from "@/lib/utils"
 
-type Props = { wine: Pick<Wine, "name" | "vintage" | "appellation" | "region" | "color">; className?: string }
+type Props = { wine: Pick<Wine, "name" | "vintage" | "appellation" | "region" | "color"> & { producer?: string }; className?: string }
 
 const GOLD = "url(#dorure)"
 
@@ -12,6 +12,7 @@ export function WineLabel({ wine, className }: Props) {
   const word = Math.max(...rest.split(/[\s-]/).map((w) => w.length))
   const size = Math.max(4.6, Math.min(11, 76 / word, rest.length > 24 ? 6.6 : 11))
   const place = wine.appellation === wine.region ? "" : wine.region
+  const foot = signature(wine)
   return (
     <div className={cn("flex flex-col items-center justify-center overflow-hidden text-center font-label text-[#231a14] uppercase", className)}>
       {place && <span className="mb-[2.6cqw] max-w-full truncate text-[3.7cqw] leading-none tracking-[.22em] text-[#5d4a3a]">{place}</span>}
@@ -25,7 +26,7 @@ export function WineLabel({ wine, className }: Props) {
         {wine.vintage && <span className="text-[7.4cqw] leading-none tracking-[.04em] text-[#8a1525]">{wine.vintage}</span>}
         <i className="h-[.5cqw] w-[9cqw] bg-[linear-gradient(90deg,#a67c33,transparent)]" />
       </span>
-      {wine.appellation && <span className="mt-[2.8cqw] max-w-full truncate text-[4.3cqw] leading-tight font-medium tracking-[.12em]">{wine.appellation}</span>}
+      {foot && <span className="mt-[2.8cqw] max-w-full truncate text-[4.3cqw] leading-tight font-medium tracking-[.12em]">{foot}</span>}
     </div>
   )
 }

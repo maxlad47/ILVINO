@@ -52,7 +52,8 @@ export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine;
   const shelf = cellar.shelves.find((s) => s.id === target)
 
   // Même vin, même année : autant l'ajouter à celles qui sont déjà là.
-  const twin = wine || !w.name.trim() ? undefined : wines.find((x) => x.bottles.length && normalize(x.name) === normalize(w.name) && String(x.vintage ?? "") === vintage && x.color === w.color)
+  const sameMaker = (a: string, b: string) => !a.trim() || !b.trim() || normalize(a) === normalize(b)
+  const twin = wine || !w.name.trim() ? undefined : wines.find((x) => x.bottles.length && normalize(x.name) === normalize(w.name) && String(x.vintage ?? "") === vintage && x.color === w.color && sameMaker(x.producer, w.producer))
   async function addToTwin() {
     if (!twin || busy) return
     setBusy(true)

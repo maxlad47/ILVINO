@@ -1,6 +1,7 @@
 import { Check, Plus } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
+import { normalize } from "@/data/appellations"
 import { Bottle } from "@/components/Bottle"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -57,7 +58,7 @@ export function BottlePicker({ shelfId, cellar, wines, open, onClose }: Props) {
                   <Bottle wine={w} className="w-5 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium [overflow-wrap:anywhere]">{w.name} <span className="font-normal text-muted-foreground">{w.vintage}</span></span>
-                    <span className="block text-[15px] text-muted-foreground">{here ? `${bottlesLabel(here)} ${show ? "en vitrine" : "ici"}` : bottlesLabel(w.bottles.length)}</span>
+                    <span className="block text-[15px] text-muted-foreground">{w.producer && normalize(w.producer) !== normalize(w.name) && `${w.producer}, `}{here ? `${bottlesLabel(here)} ${show ? "en vitrine" : "ici"}` : bottlesLabel(w.bottles.length)}</span>
                   </span>
                   <span className={cn("grid size-9 shrink-0 place-items-center rounded-full", here && (show || done) ? "bg-foreground text-black" : "bg-white/12")}>
                     {here && (show || done) ? <Check className="size-5" /> : <Plus className="size-5" />}

@@ -80,3 +80,7 @@ export const today = () => {
 
 export const longDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
+
+/** Bas de l'étiquette dessinée : le producteur, quand le vin porte déjà le nom de son appellation. */
+export const signature = (wine: Pick<Wine, "name" | "appellation"> & { producer?: string }) =>
+  wine.producer && wine.appellation && wine.name.toLowerCase().startsWith(wine.appellation.toLowerCase()) ? wine.producer : wine.appellation

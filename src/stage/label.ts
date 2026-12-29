@@ -1,8 +1,8 @@
-import type { Wine } from "@/lib/wine"
+import { signature, type Wine } from "@/lib/wine"
 
 // Dessine les étiquettes de la bouteille en 3D, à l'identique de components/WineLabel.tsx.
 
-type LabelWine = Pick<Wine, "name" | "vintage" | "appellation" | "region">
+type LabelWine = Pick<Wine, "name" | "vintage" | "appellation" | "region"> & { producer?: string }
 /** « encre » : ce que l'on voit ; « dorure » : ce qui brille comme du métal. */
 type Pass = "encre" | "dorure"
 
@@ -125,11 +125,12 @@ export function front(wine: LabelWine, width: number, height: number, pass: Pass
   const word = Math.max(...rest.split(/[\s-]/).map((s) => s.length))
   const size = Math.max(4.6, Math.min(11, 76 / word, rest.length > 24 ? 6.6 : 11)) * CQW
   const place = wine.appellation === wine.region ? "" : wine.region.toLocaleUpperCase("fr")
+  const foot = signature(wine)
   const room = 61 * CQW
   const title = lines(ctx, rest, size, size * 0.03, room, 600, 4)
   const u = (n: number) => n * CQW
   const big = title.length * size * 1.06
-  const total = (place ? u(6.3) : 0) + u(20.6) + (house ? u(7.6 + 1) : u(3)) + big + u(2.8) + (wine.vintage ? u(7.4) : u(0.5)) + (wine.appellation ? u(2.8 + 5.4) : 0)
+  const total = (place ? u(6.3) : 0) + u(20.6) + (house ? u(7.6 + 1) : u(3)) + big + u(2.8) + (wine.vintage ? u(7.4) : u(0.5)) + (foot ? u(2.8 + 5.4) : 0)
   const x = width / 2
   let y = (height - total) / 2
   frame(sheet, 0.26)
@@ -156,7 +157,7 @@ export function front(wine: LabelWine, width: number, height: number, pass: Pass
   ctx.fillRect(x - half - u(9), y + tall / 2 - u(0.2), u(9), u(0.45))
   ctx.fillRect(x + half, y + tall / 2 - u(0.2), u(9), u(0.45))
   y += tall + u(2.8)
-  if (wine.appellation) write(sheet, cut(ctx, wine.appellation.toLocaleUpperCase("fr"), u(4.3), u(0.52), room, 500), x, y + u(2.7), u(4.3), u(0.52), "#231a14", 500)
+  if (foot) write(sheet, cut(ctx, foot.toLocaleUpperCase("fr"), u(4.3), u(0.52), room, 500), x, y + u(2.7), u(4.3), u(0.52), "#231a14", 500)
   return ctx.canvas
 }
 

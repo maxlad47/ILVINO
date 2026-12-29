@@ -39,6 +39,10 @@ const WHITE = /\b(chardonnay|sauvignon blanc|riesling|gewurztraminer|sylvaner|si
 const PLAIN = new Set(
   "vin vins wine wein vino vinho de du des la le les l d et en au aux a the of di del della grand grande grands vieilles vignes cru crus classe classes premier 1er bourgeois appellation origine controlee controle protegee protege aoc aop igp indication geographique doc docg do denominazione denominacion origen origine controllata garantita qualificada protetta protegida rouge blanc blancs rose brut sec demi doux extra dry red white rosso bianco rosato tinto blanco rosado reserve reserva riserva crianza cuvee prestige tradition selection speciale special superieur millesime recolte vendange vendanges tardives bio biologique organic vegan nouveau primeur france italia italy spain espana germany produit product francais french fut futs chene eleve elevage vieilli merlot cabernet sauvignon franc syrah shiraz grenache cinsault carignan chardonnay pinot noir gris riesling gewurztraminer sylvaner muscat gamay malbec mourvedre semillon viognier chenin tempranillo garnacha sangiovese nero sur lie methode traditionnelle ancestrale pays medaille or argent bronze sans sulfites ajoutes bordeaux bourgogne alsace loire rhone provence languedoc sud ouest est nord bouteille mis fondee maison depuis since ab eco cert ecocert ce contient propriete chateau domaine recoltant independant vigneron vignerons independants par by from vol alc cl ml gastronomie paris macon lyon concours general agricole medal gold silver membre fruite gourmand leger puissant sud privada privee ecologico vegan friendly wine selected maitre vigneron superiore classico annata anno de d l un une notre nos votre vous ab bouteilles contents bottles up haut bas fragile manuelle manuelles vallee val".split(" "),
 )
+// « Domaine Bertrand » s'arrête sur un prénom : le nom de famille est sans doute écrit juste dessous.
+const FIRST = new Set(
+  "alain albert alexandre andre anne antoine arnaud aurelien benjamin benoit bernard bertrand brice bruno catherine charles christian christophe claude clement cyril damien daniel david denis didier dominique edmond emile emmanuel eric etienne fabien fabrice florent franck francois frederic gabriel georges gerard gilbert gilles guillaume guy henri herve hubert jacques jean jerome joel joseph julien laurent louis luc lucien marc marcel marie martin mathieu matthieu maurice maxime michel nicolas olivier pascal patrice patrick paul philippe pierre raymond remi remy rene robert roger romain sebastien serge simon stephane sylvain thibault thierry thomas vincent xavier yann yves".split(" "),
+)
 const SMALL = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "sur", "di", "del", "della", "y", "à"])
 
 /** « CHÂTEAU DES KARANTES » devient « Château des Karantes ». */
@@ -66,7 +70,7 @@ const clean = (s: string) =>
     .replace(/\s+/g, " ")
     .replace(/^[-'’. ]+|[-'’ ]+$/g, "")
 
-type Read = Line & { plain: string; words: string[]; legal: boolean }
+type Read = Line & { plain: string; words: string[]; legal: boolean; /** Texte entre guillemets, avec eux : souvent la cuvée. */ quoted: string }
 
 /** Vrai si `b` est écrit juste sous `a`. */
 const below = (a: Read, b: Read) =>
@@ -257,6 +261,15 @@ function houseNames(lines: Read[], place?: Place): House[] {
         text += ` ${next.text}`
         last = next
       }
+    if (start && /^(domaines?|maison|champagne|vignobles?) /.test(normalize(text)) && meaning().length && meaning().every((w) => FIRST.has(w))) {
+      const under = lines.filter((o) => below(last, o)).sort((a, b) => a.y - b.y)[0]
+      const ratio = under ? under.size / last.size : 0
+      const family = under?.words.filter((w) => !SMALL.has(w)) ?? []
+      if (under && ratio > 0.5 && ratio < 2 && under.y - last.y < Math.max(under.size, last.size) * 1.8 && family.length === 1 && family[0].length > 2 && !/^(les?|la) |["“”«»]/.test(`${under.plain} ${under.quoted}`) && under.confidence >= 75 && !blocked(under) && !PLACES.some((p) => p.key === squash(under.text))) {
+        text += ` ${under.text}`
+        last = under
+      }
+    }
     if (!meaning().length || meaning().every((w) => PLAIN.has(w)) || isPlace(meaning().join(" "))) return
     const legal = l.legal || !start
     const weak = /^(la |les |le )?(cave|caves|cellier|celliers|maison|casa|villa|vignobles?|vignerons)\b/.test(normalize(text))
@@ -300,7 +313,7 @@ export function understand(raw: Line[], producers: string[] = [], now = new Date
   const rebuild = (l: Line): Read => {
     const text = clean(l.text)
     const plain = normalize(text).replace(COMPANY, " ").replace(/\s+/g, " ").trim()
-    return { ...l, text, plain, words: plain.split(" ").filter((w) => w && w !== "et" && w !== "and"), legal: LEGAL.test(plain) }
+    return { ...l, text, plain, quoted: /^\s*(["“”„«]).*[\p{L}]{3}.*["“”»]\s*$/u.test(l.text) ? l.text.trim() : "", words: plain.split(" ").filter((w) => w && w !== "et" && w !== "and"), legal: LEGAL.test(plain) }
   }
   const pieces = raw
     .filter((l) => l.confidence >= 55)
@@ -386,7 +399,12 @@ export function understand(raw: Line[], producers: string[] = [], now = new Date
     const top = big.find((b) => !producer || !same(b.text, producer))
     const estateName = houses[0] && !(houses[0].weak && top && top.size > houses[0].size * 1.3)
     // Un château donne son nom au vin ; ailleurs, le mot le plus grand est la cuvée.
-    if (estateName) name = producer
+    // L'appellation écrite bien plus grand que le domaine est le nom du vin : « Côte-Rôtie "Tradition" ». Un château garde le sien.
+    const title = place && !vague && Math.max(0, ...lines.filter((l) => !l.legal && letterGap(squash(l.text), squash(place!.name), 1) <= 1).map((l) => l.size))
+    if (estateName && place && title && title > houses[0].size * 1.5 && !/ch[âa]teau/i.test(producer)) {
+      const cuvee = lines.find((l) => l.quoted && !l.legal && l.confidence >= 75 && l.words.length < 6 && !same(l.text, producer) && !same(l.text, place!.name))
+      name = cuvee ? `${place.name} ${titled(cuvee.text)}` : place.name
+    } else if (estateName) name = producer
     else {
       const producerLine = maker && !trader ? maker.line : trader ? trader.line : undefined
       name = top && (!producerLine || top.size > producerLine.size * 0.9) ? spell(fullName(top, big, lines), top.confidence) : producer || (top ? spell(fullName(top, big, lines), top.confidence) : "")

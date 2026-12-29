@@ -91,6 +91,17 @@ test("n'invente pas la couleur quand l'appellation en a plusieurs", () => {
   expect(read("CHATEAU DES", "KARANTES").name).toBe("Château des Karantes")
 })
 
+test("l'appellation en grand donne le nom, le domaine reste le producteur", () => {
+  const label = (cuvee: string, under: string) => understand([
+    line("2024", 0, { y: 0.354, size: 0.023 }), line("COTE ROTIE", 0, { y: 0.481, size: 0.058 }), line("APPELLATION COTE ROTIE PROTEGEE", 0, { y: 0.536, size: 0.017 }),
+    line(cuvee, 0, { y: 0.563, size: 0.024 }), line("DomaineBertrand", 0, { y: 0.601, size: 0.024 }), line(under, 0, { y: 0.622, size: 0.022 }), line("VIGNERON À AMPUIS - FRANCE", 0, { y: 0.64, size: 0.015 }),
+  ], ["Domaine Bertrand Berge"], 2026)
+  expect(label('"TRADITION"', "DAVID")).toMatchObject({ name: "Côte-Rôtie Tradition", producer: "Domaine Bertrand David", appellation: "Côte-Rôtie", vintage: 2024, color: "rouge" })
+  // Une cuvée ou une mention sous le prénom n'est pas un nom de famille.
+  expect(label("ROUGE", '"Émotion"').producer).toBe("Domaine Bertrand")
+  expect(label("ROUGE", "TRADITION")).toMatchObject({ name: "Côte-Rôtie", producer: "Domaine Bertrand" })
+})
+
 test("alsace et champagne", () => {
   expect(read("TRIMBACH", "RIESLING", "ALSACE", "2021")).toMatchObject({ appellation: "Alsace Riesling", color: "blanc", vintage: 2021 })
   expect(read("Champagne Bollinger", "BRUT")).toMatchObject({ name: "Bollinger", appellation: "Champagne", color: "bulles" })

@@ -35,7 +35,7 @@ export function Stage({ wine, back = wine, shared, className }: { wine: Wine; /*
   const view = useRef<StageView | null>(null)
   const [live, setLive] = useState(false)
   const [hint, setHint] = useState(!discovered)
-  const key = [wine.name, wine.vintage, wine.appellation, wine.region, wine.color].join("|")
+  const key = [wine.name, wine.vintage, wine.appellation, wine.region, wine.color, wine.producer].join("|")
 
   useEffect(() => {
     let gone = false
