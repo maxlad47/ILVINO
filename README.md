@@ -44,6 +44,8 @@ npm run build
 - `src/data/producers.json` (6 600 producteurs) est tiré d'[Open Food Facts](https://world.openfoodfacts.org) par `art/producers.py`. Ce fichier est sous
   licence [ODbL](https://opendatacommons.org/licenses/odbl/1-0/). `src/data/more.ts` ajoute les appellations rares, les IGP et le reste du monde.
 - `src/lib/label.ts` comprend le texte lu, avec les maisons et châteaux connus de `src/data/houses.ts`.
+  Il dit aussi si le nom est sûr (`sure`) ; sinon l'écran demande de le vérifier. Examen sur 99 photos jamais vues : 54 % de fiches entièrement
+  justes (nom, année, appellation, producteur). Le lecteur moyen (62 Mo, 4 fois plus lent) a été essayé : presque pas mieux.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)

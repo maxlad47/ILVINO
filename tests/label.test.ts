@@ -102,6 +102,22 @@ test("l'appellation en grand donne le nom, le domaine reste le producteur", () =
   expect(label("ROUGE", "TRADITION")).toMatchObject({ name: "Côte-Rôtie", producer: "Domaine Bertrand" })
 })
 
+test("un nom sur plusieurs lignes, une appellation un mot par ligne", () => {
+  expect(read("Côtes", "du", "Rhône", "2021")).toMatchObject({ name: "Côtes du Rhône", appellation: "Côtes du Rhône", vintage: 2021 })
+  expect(read("Phateau", "Lagrange", "BORDEAUX").name).toBe("Château Lagrange")
+  expect(read("Arthur Metz", "CRÉMANT D'ALSACE", "2016").appellation).toBe("Crémant d'Alsace")
+  // Les arômes racontés au dos ne donnent pas l'appellation.
+  expect(read("COTES DU RHONE", "2018", "de cassis, myrtilles").appellation).toBe("Côtes du Rhône")
+})
+
+test("dit quand le nom n'est pas sûr", () => {
+  const twice = (a: string, b: string) => understand([line(a, 0, { confidence: 99 }), line(b, 0, { confidence: 99, pass: 1 })], [], 2026)
+  expect(twice("Marouette", "Marouette").sure).toBe(true)
+  expect(twice("Marouette", "Marovette").sure).toBe(false)
+  expect(read("Marouette").sure).toBe(false)
+  expect(read().sure).toBe(false)
+})
+
 test("alsace et champagne", () => {
   expect(read("TRIMBACH", "RIESLING", "ALSACE", "2021")).toMatchObject({ appellation: "Alsace Riesling", color: "blanc", vintage: 2021 })
   expect(read("Champagne Bollinger", "BRUT")).toMatchObject({ name: "Bollinger", appellation: "Champagne", color: "bulles" })

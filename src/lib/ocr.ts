@@ -19,7 +19,8 @@ type Look = { lines: (Line & { h: number; tall: boolean })[]; score: number; rat
 
 async function look(ocr: PaddleOcrService, photo: Photo, zone: Zone, side: number, turn: Turn, pass: number): Promise<Look> {
   const pixels = await photo.view(zone, side, turn)
-  const found = await ocr.recognize(pixels, { detection: { limitType: "max", maxSideLength: side } })
+  // Une bouteille est ronde : ses lignes sont courbes. « slow » note le contour réel du mot, pas un rectangle droit qui les ferait rejeter.
+  const found = await ocr.recognize(pixels, { detection: { limitType: "max", maxSideLength: side, scoreMode: "slow", boxScoreThreshold: 0.45 } })
   const lines = found.map(({ text, box, confidence }) => ({
     text: text.trim(),
     confidence: confidence * 100,

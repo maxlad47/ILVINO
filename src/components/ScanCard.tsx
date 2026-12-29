@@ -33,8 +33,10 @@ export function ScanCard({ state, photo, onPhoto, onMore }: Props) {
             {!found
               ? "Je n'ai pas réussi à lire. Rapproche-toi de l'étiquette, bien éclairée."
               : missing.length
-                ? `Il me manque ${new Intl.ListFormat("fr").format(missing as string[])}. Vérifie le reste.`
-                : "Tout est rempli, vérifie et range."}
+                ? `Il me manque ${new Intl.ListFormat("fr").format(missing as string[])}. ${found.sure || !found.name ? "Vérifie le reste." : "Je ne suis pas sûr du nom : vérifie-le."}`
+                : found.sure
+                  ? "Tout est rempli, vérifie et range."
+                  : "Je ne suis pas sûr du nom : compare-le à l'étiquette."}
           </p>
           {missing.length > 0 && (
             <label className={buttonVariants({ variant: "outline", size: "sm", className: cn("min-h-11", focus) })}>
