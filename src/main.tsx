@@ -5,6 +5,7 @@ import "./index.css"
 import { toast } from "sonner"
 import { startAi } from "./lib/ai"
 import { startAccount } from "./lib/account"
+import { startProgress } from "./lib/progress"
 import { reload } from "./lib/store"
 
 createRoot(document.getElementById("root")!).render(
@@ -18,7 +19,7 @@ void navigator.storage?.persist?.()
 void startAi()
   .catch(() => null)
   .then(async (ai) => {
-    await reload()
+    await Promise.all([reload(), startProgress()])
     if (ai) toast(ai === "connected" ? "IA reliée" : "L'IA n'a pas pu être reliée. Réessaie.")
     return startAccount()
   })

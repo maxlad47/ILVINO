@@ -2,9 +2,9 @@ import type { Color } from "@/lib/wine"
 import raw from "./map.json"
 
 type Label = [x: number, y: number, anchor: "start" | "middle" | "end"]
-export type Zone = { name: string; colors: Color[]; d: string; label?: Label; link?: number[] }
+export type Zone = { name: string; colors: Color[]; also?: Color; d: string; label?: Label; link?: number[] }
 export type MapRegion = { view: number[]; size: number; label: Label; zones: Zone[]; cities: { name: string; at: number[]; label?: Label }[] }
-/** Produite par art/map.py. */
+/** `also` : deuxième couleur importante d'une zone. Produite par art/map.py. */
 export const MAP = raw as unknown as { view: number[]; land: string; rivers: string[]; regions: Record<string, MapRegion> }
 
 /** Couleurs de la carte et de sa légende. */

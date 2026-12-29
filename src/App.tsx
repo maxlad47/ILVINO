@@ -7,6 +7,7 @@ import { useRoute } from "@/lib/router"
 import { useStore } from "@/lib/store"
 import { BottlePage } from "@/pages/BottlePage"
 import { CellarPage } from "@/pages/CellarPage"
+import { LessonPage } from "@/pages/LessonPage"
 import { DiscoverPage } from "@/pages/DiscoverPage"
 import { JournalPage } from "@/pages/JournalPage"
 import { SettingsPage } from "@/pages/SettingsPage"
@@ -53,6 +54,7 @@ function Content() {
   if (section === "journal") return <JournalPage tastings={tastings} />
   if (section === "reglages") return <SettingsPage key={JSON.stringify(cellar)} cellar={cellar} />
 
+  if (section === "decouvrir" && id === "bases") return <LessonPage key={wineId} index={Number(wineId) - 1} />
   if (section === "decouvrir" && id) return <DiscoverPage route={route} wines={wines} />
 
   const shelfOpen = section === "etagere" && (id === TRAY || cellar.shelves.some((s) => s.id === id))

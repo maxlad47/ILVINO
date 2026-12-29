@@ -46,23 +46,24 @@ def pts(text):
     return out
 
 
-# « nom | couleurs, la dominante d'abord | village village… ». r rouge, b blanc, s rosé, e bulles, m moelleux
+# « nom | couleurs, la dominante d'abord | village village… ». r rouge, b blanc, s rosé, e bulles, m moelleux.
+# Une majuscule signale une deuxième couleur qui compte vraiment : la zone est rayée.
 ZONES = {
     "Alsace": ["Route des vins|besrm|7.49,48.62,4 7.47,48.46,4 7.41,48.32,5 7.31,48.18,5 7.28,48.06,5 7.21,47.90,4 7.12,47.81,3"],
     "Beaujolais": ["Les dix crus|r|4.72,46.24,4 4.69,46.17,5 4.66,46.09,6", "Beaujolais|rbs|4.63,45.98,7 4.60,45.85,9"],
     "Bordeaux": [
         "Médoc|r|-1.02,45.40,4 -0.82,45.27,6 -0.76,45.18,6 -0.70,45.04,6 -0.66,44.93,4",
         "Saint-Émilion et Pomerol|r|-0.28,44.92,5 -0.16,44.91,8 0.00,44.88,6",
-        "Graves|rb|-0.61,44.77,6 -0.45,44.66,6 -0.30,44.56,4",
+        "Graves|rB|-0.61,44.77,6 -0.45,44.66,6 -0.30,44.56,4",
         "Sauternes|m|-0.36,44.55,5",
-        "Entre-deux-Mers|br|-0.35,44.80,7 -0.18,44.72,10 -0.02,44.70,8",
+        "Entre-deux-Mers|bR|-0.35,44.80,7 -0.18,44.72,10 -0.02,44.70,8",
         "Blaye et Bourg|rb|-0.62,45.16,9 -0.50,45.06,8",
     ],
     "Bourgogne": [
         "Chablis|bres|3.80,47.82,9 3.68,47.72,6",
         "Côte de Nuits|r|5.00,47.29,4 4.95,47.20,4 4.93,47.12,4",
-        "Côte de Beaune|br|4.86,47.06,5 4.79,46.98,5 4.69,46.91,5",
-        "Côte chalonnaise|rbe|4.73,46.86,5 4.72,46.78,5 4.67,46.67,5",
+        "Côte de Beaune|bR|4.86,47.06,5 4.79,46.98,5 4.69,46.91,5",
+        "Côte chalonnaise|rBe|4.73,46.86,5 4.72,46.78,5 4.67,46.67,5",
         "Mâconnais|br|4.86,46.55,7 4.80,46.42,8 4.75,46.31,7",
     ],
     "Champagne": [
@@ -72,14 +73,14 @@ ZONES = {
         "Côte des Bar|esr|4.36,48.05,11 4.66,48.21,10",
     ],
     "Corse": [
-        "Patrimonio|rbs|9.35,42.69,5",
+        "Patrimonio|rBs|9.35,42.69,5",
         "Cap Corse|mb|9.41,42.93,6",
-        "Calvi|srb|8.83,42.54,6 8.98,42.56,6",
-        "Ajaccio|rsb|8.78,41.99,9 8.84,41.90,6",
-        "Sartène et Figari|rsb|8.93,41.66,6 9.10,41.50,6 9.26,41.60,6",
-        "Côte orientale|srb|9.46,42.42,5 9.47,42.14,8 9.38,41.95,5",
+        "Calvi|sRb|8.83,42.54,6 8.98,42.56,6",
+        "Ajaccio|rSb|8.78,41.99,9 8.84,41.90,6",
+        "Sartène et Figari|rSb|8.93,41.66,6 9.10,41.50,6 9.26,41.60,6",
+        "Côte orientale|sRb|9.46,42.42,5 9.47,42.14,8 9.38,41.95,5",
     ],
-    "Jura": ["Côtes du Jura|bresm|5.77,46.90,5 5.64,46.75,6 5.53,46.66,5 5.38,46.47,4"],
+    "Jura": ["Côtes du Jura|bResm|5.77,46.90,5 5.64,46.75,6 5.53,46.66,5 5.38,46.47,4"],
     "Languedoc": [
         "Pic Saint-Loup|rs|3.85,43.80,8",
         "Terrasses du Larzac|r|3.52,43.72,8 3.40,43.70,6",
@@ -87,72 +88,72 @@ ZONES = {
         "Faugères et Saint-Chinian|rsb|3.19,43.56,7 2.94,43.43,8",
         "Minervois|rbs|2.80,43.32,8 2.55,43.31,10",
         "Corbières et Fitou|rbs|2.60,43.13,11 2.80,43.05,13 2.93,42.90,7",
-        "La Clape|rb|3.13,43.16,6",
-        "Limoux|ebr|2.22,43.05,10",
-        "Muscat de Frontignan|m|3.75,43.46,4",
+        "La Clape|rB|3.13,43.16,6",
+        "Limoux|eBr|2.22,43.05,10",
+        "Frontignan|m|3.75,43.46,4",
         "Cabardès|rs|2.29,43.29,7",
         "Languedoc|rbs|3.25,43.42,7 3.50,43.54,7 3.95,43.68,8 4.10,43.78,7",
     ],
     "Loire": [
         "Muscadet|b|-1.60,47.08,9 -1.35,47.12,15 -1.15,47.25,8",
-        "Anjou|rsbm|-0.75,47.33,10 -0.50,47.33,13 -0.30,47.24,9",
+        "Anjou|rSbm|-0.75,47.33,10 -0.50,47.33,13 -0.30,47.24,9",
         "Coteaux du Layon|m|-0.70,47.36,5 -0.52,47.25,5 -0.42,47.18,4",
-        "Saumur|rbe|-0.10,47.24,9 -0.05,47.13,7",
+        "Saumur|rBe|-0.10,47.24,9 -0.05,47.13,7",
         "Chinon et Bourgueil|rs|0.15,47.28,6 0.30,47.17,8",
-        "Vouvray|bem|0.80,47.41,6",
-        "Touraine|brse|1.00,47.36,7 1.30,47.28,10 1.48,47.48,8",
+        "Vouvray|bEm|0.80,47.41,6",
+        "Touraine|bRse|1.00,47.36,7 1.30,47.28,10 1.48,47.48,8",
         "Sancerre et Pouilly|brs|2.84,47.34,7 2.97,47.28,5",
         "Quincy et Reuilly|brs|2.50,47.22,5 2.14,47.12,5 2.04,47.08,5",
         "Jasnières|br|0.58,47.74,6",
-        "Fiefs vendéens|srb|-1.62,46.55,5 -1.15,46.48,7",
-        "Saint-Pourçain|rbs|3.28,46.31,7",
+        "Fiefs vendéens|sRb|-1.62,46.55,5 -1.15,46.48,7",
+        "Saint-Pourçain|rBs|3.28,46.31,7",
         "Auvergne|rsb|3.12,45.88,5 3.18,45.68,7",
         "Roanne et Forez|rs|3.92,46.03,5 4.00,45.66,5",
     ],
     "Provence": [
         "Côtes de Provence|srb|6.14,43.20,8 6.30,43.37,10 6.50,43.48,10 6.72,43.42,6",
         "Saint-Tropez|srb|6.52,43.22,6 6.63,43.23,5",
-        "Bandol|rsb|5.77,43.17,6",
+        "Bandol|rSb|5.77,43.17,6",
         "Cassis|bsr|5.54,43.22,4",
-        "Coteaux d'Aix|srb|5.15,43.56,9 5.45,43.60,12",
-        "Coteaux varois|srb|5.95,43.40,8 6.08,43.46,9",
-        "Les Baux|rsb|4.80,43.74,8",
+        "Coteaux d'Aix|sRb|5.15,43.56,9 5.45,43.60,12",
+        "Coteaux varois|sRb|5.95,43.40,8 6.08,43.46,9",
+        "Les Baux|rSb|4.80,43.74,8",
         "Bellet|rbs|7.22,43.75,4",
         "Pierrevert|srb|5.76,43.81,6",
     ],
     "Rhône": [
-        "Côte-Rôtie et Condrieu|rb|4.82,45.50,4 4.76,45.44,4",
+        "Côte-Rôtie et Condrieu|rB|4.82,45.50,4 4.76,45.44,4",
         "Hermitage et Saint-Joseph|rb|4.79,45.27,5 4.86,45.08,8 4.85,44.95,5",
         "Clairette de Die|e|5.18,44.70,5 5.38,44.74,6",
         "Châteauneuf-du-Pape|rb|4.83,44.06,7",
         "Tavel|sr|4.70,44.01,5",
         "Gigondas et Vacqueyras|rs|5.00,44.16,6",
         "Côtes du Rhône|rbs|4.88,44.40,9 4.98,44.28,11 4.72,44.20,11 4.60,44.05,7",
-        "Ventoux|rbs|5.18,44.10,8 5.32,43.95,7",
-        "Luberon|rbs|5.20,43.80,6 5.50,43.73,7",
-        "Costières de Nîmes|rbs|4.32,43.72,8 4.48,43.80,8",
+        "Ventoux|rSb|5.18,44.10,8 5.32,43.95,7",
+        "Luberon|rSb|5.20,43.80,6 5.50,43.73,7",
+        "Costières de Nîmes|rSb|4.32,43.72,8 4.48,43.80,8",
         "Ardèche|rbs|4.42,44.42,9",
     ],
     "Roussillon": [
         "Côtes du Roussillon|rbs|2.75,42.60,10 2.90,42.64,8",
         "Maury et Rivesaltes|mr|2.58,42.81,7 2.85,42.78,7",
-        "Banyuls et Collioure|mr|3.09,42.50,6",
+        "Banyuls et Collioure|mR|3.09,42.50,6",
     ],
     "Savoie": [
         "Combe de Savoie|br|5.95,45.52,5 6.06,45.51,4 6.18,45.58,4",
         "Seyssel et Jongieux|be|5.81,45.73,5 5.83,45.95,4",
         "Rives du Léman|b|6.30,46.32,4 6.47,46.36,3",
-        "Bugey|ebr|5.47,46.07,6 5.50,45.82,5 5.68,45.77,4",
+        "Bugey|eBr|5.47,46.07,6 5.50,45.82,5 5.68,45.77,4",
     ],
     "Sud-Ouest": [
-        "Bergerac|rbs|0.18,44.80,8 0.48,44.86,13",
+        "Bergerac|rBs|0.18,44.80,8 0.48,44.86,13",
         "Monbazillac|m|0.49,44.79,5",
         "Cahors|r|1.08,44.49,6 1.30,44.48,8 1.44,44.45,6",
-        "Gaillac|rbsem|1.88,43.92,12 2.05,43.95,8",
+        "Gaillac|rBsem|1.88,43.92,12 2.05,43.95,8",
         "Fronton|rs|1.38,43.84,8",
         "Buzet et Marmande|rsb|0.15,44.52,7 0.28,44.25,8",
         "Madiran|rm|-0.05,43.55,9",
-        "Jurançon|mb|-0.45,43.27,8",
+        "Jurançon|mB|-0.45,43.27,8",
         "Irouléguy|rsb|-1.30,43.17,6",
         "Gascogne|brs|-0.05,43.84,9 0.25,43.85,13",
         "Marcillac|rs|2.45,44.47,6",
@@ -161,11 +162,11 @@ ZONES = {
 
 # Étiquettes de la carte de France : longitude, latitude, alignement.
 LABELS = {
-    "Alsace": (6.98, 48.22, "end"), "Beaujolais": (4.92, 46.20, "start"), "Bordeaux": (-1.25, 44.85, "end"),
+    "Alsace": (6.98, 48.22, "end"), "Beaujolais": (4.92, 46.28, "start"), "Bordeaux": (-1.25, 44.85, "end"),
     "Bourgogne": (4.45, 46.85, "end"), "Champagne": (3.95, 49.42, "middle"), "Corse": (8.50, 42.18, "end"),
-    "Jura": (5.95, 46.74, "start"), "Languedoc": (2.75, 44.08, "middle"), "Loire": (0.15, 47.97, "middle"),
-    "Provence": (6.45, 43.88, "middle"), "Rhône": (4.55, 44.78, "end"), "Roussillon": (2.55, 42.22, "middle"),
-    "Savoie": (6.32, 45.60, "start"), "Sud-Ouest": (0.75, 43.50, "middle"),
+    "Jura": (5.95, 46.74, "start"), "Languedoc": (3.35, 42.97, "start"), "Loire": (0.15, 47.97, "middle"),
+    "Provence": (6.50, 44.08, "middle"), "Rhône": (4.55, 44.78, "end"), "Roussillon": (3.28, 42.54, "start"),
+    "Savoie": (6.32, 45.60, "start"), "Sud-Ouest": (0.88, 43.22, "middle"),
 }
 
 RIVERS = [
@@ -226,6 +227,14 @@ def view(geom):
     return [round((x0 + x1 - w) / 2, 1), round((y0 + y1 - h) / 2, 1), round(w, 1), round(h, 1)]
 
 
+# Noms posés à la main, dans les unités de la carte, là où le calcul hésite. Le reste s'organise autour.
+FIXED = {
+    "Saint-Émilion et Pomerol": (408, 685.8, "end"),
+    "Entre-deux-Mers": (377, 737, "middle"),
+    "Faugères et Saint-Chinian": (623.2, 851.2, "end"),
+}
+
+
 def place(zones, cities, v, scale):
     """Pose les noms sans chevauchement ; s'il faut s'éloigner, un trait relie le nom à sa zone."""
     size = v[2] * scale
@@ -252,13 +261,22 @@ def place(zones, cities, v, scale):
                 if step and any(link.intersects(t) for t in taken + lines):
                     continue
                 hidden = sum(b.intersection(o).area for o in GEOMS)
-                score = hidden / b.area * 9 + step * 1.6 + abs(dy) * 0.5
+                # Un nom doit rester plus près de sa zone que d'une voisine.
+                rival = any(b.distance(o["geom"]) < b.distance(g) + size * 0.6 for o in zones if o["geom"] is not g)
+                score = rival * 4 + hidden / b.area * 9 + step * 1.6 + abs(dy) * 0.5
                 if best is None or score < best[0]:
                     best = (score, x, y, anchor, b, link if step else None)
         return best
 
+    for z in zones:
+        if z["name"] in FIXED:
+            x, y, anchor = FIXED[z["name"]]
+            w = len(z["name"]) * size * 0.56
+            left = x - (w if anchor == "end" else w / 2)
+            taken.append(box(left, y - size * 0.62, left + w, y + size * 0.62))
+            z["label"] = [x, y, anchor]
     # Les plus petites zones d'abord : elles ont le plus besoin d'être près de leur nom.
-    for z in sorted(zones, key=lambda z: z["geom"].area):
+    for z in sorted((z for z in zones if "label" not in z), key=lambda z: z["geom"].area):
         best = fit(z["name"], z["geom"], size, 9)
         if best:
             taken.append(best[4])
@@ -316,7 +334,7 @@ for region, rows in ZONES.items():
         name, colors, text = row.split("|")
         g = zone(text).intersection(land)
         GEOMS.append(g)
-        zones.append({"name": name, "colors": [NAMES[c] for c in colors], "d": path(g, 0.12), "geom": g})
+        zones.append({"name": name, "colors": [NAMES[c] for c in colors.lower()], **({"also": NAMES[k.lower()] for k in colors if k.isupper()}), "d": path(g, 0.12), "geom": g})
     regions[region] = zones
 out = {"view": [0, 0, 1130, 1020], "land": path(land, 0.55), "rivers": [curve(r) for r in RIVERS], "regions": {}}
 for region, zones in regions.items():

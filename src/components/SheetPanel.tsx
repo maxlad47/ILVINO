@@ -1,4 +1,7 @@
 import { Thermometer, Wine as Glass } from "lucide-react"
+import { Explain } from "@/components/Explain"
+import { TastePanel } from "@/components/Taste"
+import { guideFor } from "@/data/guide"
 import { sheetOf, VERDICTS } from "@/lib/sheet"
 import { cn } from "@/lib/utils"
 import type { Wine } from "@/lib/wine"
@@ -16,33 +19,35 @@ export function VerdictCard({ wine }: { wine: Wine }) {
 }
 
 /** Comment le servir, avec quoi, d'où il vient. */
-export function SheetPanel({ wine }: { wine: Wine }) {
+export function SheetPanel({ wine, general }: { wine: Wine; general?: boolean }) {
   const s = sheetOf(wine)
+  const { taste } = guideFor(wine)
   const rows: [string, string[]][] = [["Arômes", s.aromas], ["À table", s.dishes], ["Cépages", s.grapes]]
   return (
     <>
-      <div className="mt-6 grid grid-cols-2 gap-3">
+      {taste && <TastePanel taste={taste} className="mt-6" />}
+      <div className={cn("grid grid-cols-2 gap-3", taste ? "mt-3" : "mt-6")}>
         <Tile icon={<Thermometer />} label="Servir" value={s.temp} />
-        <Tile icon={<Glass />} label="Ouvrir" value={s.open} />
+        <Tile icon={<Glass />} label="Ouvrir" value={<Explain>{s.open}</Explain>} />
       </div>
 
       <dl className="mt-3 rounded-3xl bg-card px-5">
         {rows.filter(([, v]) => v.length).map(([k, v]) => (
           <div key={k} className="border-b py-4 last:border-0">
-            <dt className="text-sm text-muted-foreground">{k}</dt>
+            <dt className="text-sm text-muted-foreground"><Explain>{k}</Explain></dt>
             <dd className="mt-1">{v.join(", ")}</dd>
           </div>
         ))}
       </dl>
-      {s.about && <p className="mt-5 px-1">{s.about}</p>}
+      {s.about && <p className="mt-5 px-1"><Explain>{s.about}</Explain></p>}
       <p className="mt-3 px-1 text-sm text-muted-foreground">
-        {s.precise ? "Conseils estimés par IA pour ce vin." : s.grapes.length ? "Repères habituels de l'appellation, pas de ce domaine précis." : "Repères généraux pour ce type de vin."}
+        {general ? "Repères habituels. Chaque domaine a son style." : s.precise ? "Conseils estimés par IA pour ce vin." : s.grapes.length ? "Repères habituels de l'appellation, pas de ce domaine précis." : "Repères généraux pour ce type de vin."}
       </p>
     </>
   )
 }
 
-const Tile = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
+const Tile = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: React.ReactNode }) => (
   <div className="rounded-3xl bg-card p-5 [&_svg]:size-6 [&_svg]:text-muted-foreground">
     {icon}
     <p className="mt-3 text-sm text-muted-foreground">{label}</p>

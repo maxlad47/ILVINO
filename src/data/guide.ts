@@ -1,9 +1,22 @@
 import type { Color } from "@/lib/wine"
 import { findAppellation } from "./appellations"
 
+/** Le goût en quatre repères, de 1 à 5. */
+export const TASTE = [
+  { key: "body", from: "Léger", to: "Puissant" },
+  { key: "sweet", from: "Sec", to: "Doux" },
+  { key: "fresh", from: "Souple", to: "Vif" },
+  { key: "tannin", from: "Lisse", to: "Tannique" },
+] as const
+export type TasteKey = (typeof TASTE)[number]["key"]
+/** Les tanins ne sont notés que pour les rouges. */
+export type Taste = Record<TasteKey, number | null>
+
 /** Conseils pour un vin. `drink` : années de début et de fin d'apogée, comptées depuis le millésime. */
 export type Guide = {
   drink: [number, number] | null
+  /** Goût habituel ; inconnu sans appellation. */
+  taste: Taste | null
   temp: string
   open: string
   aromas: string[]
@@ -12,58 +25,59 @@ export type Guide = {
   origin: string
 }
 
-type Style = Pick<Guide, "drink" | "temp" | "open"> & { aromas: string; dishes: string }
+type Style = Pick<Guide, "drink" | "temp" | "open"> & { aromas: string; dishes: string; taste: string }
 
-// Repères généraux par style, pour un millésime moyen. Un domaine précis peut s'en écarter.
+// Repères généraux par style, pour un millésime moyen. `taste` : corps, sucre, fraîcheur, tanins (0 : sans objet).
+// Un domaine précis peut s'en écarter.
 const STYLES = {
   // Rouges
-  fruit: { drink: [1, 4], temp: "14 à 16 °C", open: "Au moment de servir", aromas: "Cerise, Framboise, Violette", dishes: "Charcuterie, Volaille rôtie, Pizza" },
-  cru: { drink: [2, 8], temp: "14 à 16 °C", open: "30 min avant", aromas: "Cerise noire, Pivoine, Épices douces", dishes: "Volaille rôtie, Coq au vin, Charcuterie fine" },
-  loire: { drink: [2, 8], temp: "15 à 17 °C", open: "30 min avant", aromas: "Framboise, Poivron rouge, Violette", dishes: "Porc rôti, Rillettes, Chèvre" },
-  pinot: { drink: [2, 7], temp: "14 à 16 °C", open: "Au moment de servir", aromas: "Cerise, Framboise, Sous-bois", dishes: "Volaille, Œufs en meurette, Champignons" },
-  bourgogne: { drink: [4, 12], temp: "15 à 17 °C", open: "30 min avant, sans carafe", aromas: "Cerise, Rose, Sous-bois", dishes: "Bœuf bourguignon, Canard, Époisses" },
-  grandBourgogne: { drink: [8, 25], temp: "16 à 17 °C", open: "1 h avant, sans carafe", aromas: "Griotte, Rose, Truffe", dishes: "Gibier à plumes, Filet de bœuf, Volaille truffée" },
-  bordeaux: { drink: [2, 7], temp: "16 à 18 °C", open: "30 min avant", aromas: "Cassis, Prune, Réglisse", dishes: "Entrecôte, Burger maison, Comté" },
-  medoc: { drink: [5, 14], temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Cassis, Cèdre, Tabac", dishes: "Agneau rôti, Entrecôte, Saint-nectaire" },
-  grandMedoc: { drink: [8, 25], temp: "17 à 18 °C", open: "2 h avant, en carafe", aromas: "Cassis, Cèdre, Graphite", dishes: "Gigot d'agneau, Côte de bœuf, Pigeon" },
-  riveDroite: { drink: [4, 12], temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Prune, Violette, Cacao", dishes: "Magret de canard, Bœuf braisé, Champignons" },
-  grandRiveDroite: { drink: [6, 20], temp: "17 à 18 °C", open: "1 h 30 avant, en carafe", aromas: "Prune, Truffe, Cacao", dishes: "Filet de bœuf, Canard, Truffe" },
-  sud: { drink: [2, 6], temp: "15 à 17 °C", open: "30 min avant", aromas: "Mûre, Garrigue, Poivre", dishes: "Grillades, Ratatouille, Merguez" },
-  grandSud: { drink: [3, 10], temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Mûre, Garrigue, Olive noire", dishes: "Agneau grillé, Daube, Tajine" },
-  syrah: { drink: [3, 9], temp: "15 à 17 °C", open: "1 h avant, en carafe", aromas: "Violette, Poivre, Olive noire", dishes: "Agneau, Canard, Saucisson" },
-  grandeSyrah: { drink: [8, 22], temp: "16 à 18 °C", open: "2 h avant, en carafe", aromas: "Violette, Poivre, Fumé", dishes: "Gibier, Côte de bœuf, Agneau" },
-  chateauneuf: { drink: [5, 16], temp: "16 à 17 °C", open: "1 h avant, en carafe", aromas: "Fruits confits, Garrigue, Réglisse", dishes: "Daube, Gibier, Agneau de sept heures" },
-  tannique: { drink: [5, 15], temp: "16 à 18 °C", open: "2 h avant, en carafe", aromas: "Mûre, Réglisse, Cacao", dishes: "Cassoulet, Confit de canard, Côte de bœuf" },
-  jura: { drink: [2, 8], temp: "13 à 15 °C", open: "30 min avant", aromas: "Fraise, Griotte, Épices", dishes: "Charcuterie, Volaille, Morbier" },
+  fruit: { drink: [1, 4], taste: "2142", temp: "14 à 16 °C", open: "Au moment de servir", aromas: "Cerise, Framboise, Violette", dishes: "Charcuterie, Volaille rôtie, Pizza" },
+  cru: { drink: [2, 8], taste: "3143", temp: "14 à 16 °C", open: "30 min avant", aromas: "Cerise noire, Pivoine, Épices douces", dishes: "Volaille rôtie, Coq au vin, Charcuterie fine" },
+  loire: { drink: [2, 8], taste: "3143", temp: "15 à 17 °C", open: "30 min avant", aromas: "Framboise, Poivron rouge, Violette", dishes: "Porc rôti, Rillettes, Chèvre" },
+  pinot: { drink: [2, 7], taste: "2142", temp: "14 à 16 °C", open: "Au moment de servir", aromas: "Cerise, Framboise, Sous-bois", dishes: "Volaille, Œufs en meurette, Champignons" },
+  bourgogne: { drink: [4, 12], taste: "3143", temp: "15 à 17 °C", open: "30 min avant, sans carafe", aromas: "Cerise, Rose, Sous-bois", dishes: "Bœuf bourguignon, Canard, Époisses" },
+  grandBourgogne: { drink: [8, 25], taste: "4143", temp: "16 à 17 °C", open: "1 h avant, sans carafe", aromas: "Griotte, Rose, Truffe", dishes: "Gibier à plumes, Filet de bœuf, Volaille truffée" },
+  bordeaux: { drink: [2, 7], taste: "3133", temp: "16 à 18 °C", open: "30 min avant", aromas: "Cassis, Prune, Réglisse", dishes: "Entrecôte, Burger maison, Comté" },
+  medoc: { drink: [5, 14], taste: "4134", temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Cassis, Cèdre, Tabac", dishes: "Agneau rôti, Entrecôte, Saint-nectaire" },
+  grandMedoc: { drink: [8, 25], taste: "5134", temp: "17 à 18 °C", open: "2 h avant, en carafe", aromas: "Cassis, Cèdre, Graphite", dishes: "Gigot d'agneau, Côte de bœuf, Pigeon" },
+  riveDroite: { drink: [4, 12], taste: "4133", temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Prune, Violette, Cacao", dishes: "Magret de canard, Bœuf braisé, Champignons" },
+  grandRiveDroite: { drink: [6, 20], taste: "4134", temp: "17 à 18 °C", open: "1 h 30 avant, en carafe", aromas: "Prune, Truffe, Cacao", dishes: "Filet de bœuf, Canard, Truffe" },
+  sud: { drink: [2, 6], taste: "4123", temp: "15 à 17 °C", open: "30 min avant", aromas: "Mûre, Garrigue, Poivre", dishes: "Grillades, Ratatouille, Merguez" },
+  grandSud: { drink: [3, 10], taste: "4123", temp: "16 à 18 °C", open: "1 h avant, en carafe", aromas: "Mûre, Garrigue, Olive noire", dishes: "Agneau grillé, Daube, Tajine" },
+  syrah: { drink: [3, 9], taste: "4133", temp: "15 à 17 °C", open: "1 h avant, en carafe", aromas: "Violette, Poivre, Olive noire", dishes: "Agneau, Canard, Saucisson" },
+  grandeSyrah: { drink: [8, 22], taste: "5134", temp: "16 à 18 °C", open: "2 h avant, en carafe", aromas: "Violette, Poivre, Fumé", dishes: "Gibier, Côte de bœuf, Agneau" },
+  chateauneuf: { drink: [5, 16], taste: "5123", temp: "16 à 17 °C", open: "1 h avant, en carafe", aromas: "Fruits confits, Garrigue, Réglisse", dishes: "Daube, Gibier, Agneau de sept heures" },
+  tannique: { drink: [5, 15], taste: "5135", temp: "16 à 18 °C", open: "2 h avant, en carafe", aromas: "Mûre, Réglisse, Cacao", dishes: "Cassoulet, Confit de canard, Côte de bœuf" },
+  jura: { drink: [2, 8], taste: "2142", temp: "13 à 15 °C", open: "30 min avant", aromas: "Fraise, Griotte, Épices", dishes: "Charcuterie, Volaille, Morbier" },
   // Blancs
-  vif: { drink: [1, 3], temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Citron, Pomme verte, Fleurs blanches", dishes: "Huîtres, Poisson grillé, Chèvre frais" },
-  sauvignon: { drink: [1, 5], temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Agrumes, Buis, Pierre à fusil", dishes: "Crottin de chèvre, Poisson, Asperges" },
-  chenin: { drink: [3, 12], temp: "10 à 12 °C", open: "30 min avant", aromas: "Coing, Tilleul, Miel", dishes: "Poisson en sauce, Volaille à la crème, Chèvre" },
-  chablis: { drink: [2, 7], temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Citron, Craie, Fleurs blanches", dishes: "Huîtres, Fruits de mer, Poisson poché" },
-  grandChablis: { drink: [5, 15], temp: "11 à 13 °C", open: "30 min avant", aromas: "Citron confit, Iode, Miel", dishes: "Homard, Turbot, Ris de veau" },
-  chardonnay: { drink: [1, 5], temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Pomme, Amande, Beurre frais", dishes: "Poisson, Volaille à la crème, Comté jeune" },
-  meursault: { drink: [3, 10], temp: "12 à 13 °C", open: "30 min avant", aromas: "Noisette, Beurre, Agrumes mûrs", dishes: "Homard, Volaille à la crème, Comté" },
-  montrachet: { drink: [7, 20], temp: "12 à 14 °C", open: "1 h avant", aromas: "Miel, Noisette, Fleurs blanches", dishes: "Homard, Turbot, Poularde aux morilles" },
-  graves: { drink: [3, 12], temp: "11 à 13 °C", open: "30 min avant", aromas: "Pamplemousse, Acacia, Fumé", dishes: "Bar, Saint-jacques, Volaille" },
-  riesling: { drink: [2, 9], temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Citron, Pêche blanche, Minéral", dishes: "Choucroute, Truite, Sushis" },
-  aromatique: { drink: [2, 8], temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Litchi, Rose, Épices", dishes: "Cuisine thaïe, Munster, Foie gras" },
-  grandAlsace: { drink: [5, 15], temp: "10 à 12 °C", open: "30 min avant", aromas: "Agrumes mûrs, Miel, Minéral", dishes: "Homard, Poisson noble, Volaille" },
-  rhoneBlanc: { drink: [1, 6], temp: "11 à 13 °C", open: "Au moment de servir", aromas: "Pêche, Fleurs blanches, Amande", dishes: "Poisson, Volaille, Picodon" },
-  viognier: { drink: [1, 5], temp: "11 à 13 °C", open: "Au moment de servir", aromas: "Abricot, Violette, Pêche", dishes: "Saint-jacques, Curry doux, Picodon" },
-  sudBlanc: { drink: [1, 4], temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Pêche, Fenouil, Fleurs blanches", dishes: "Poisson grillé, Bouillabaisse, Chèvre" },
-  juraBlanc: { drink: [3, 12], temp: "12 à 14 °C", open: "30 min avant", aromas: "Noix, Pomme mûre, Épices", dishes: "Comté, Volaille aux morilles, Fondue" },
-  jaune: { drink: [10, 50], temp: "14 à 16 °C", open: "2 h avant", aromas: "Noix, Curry, Fruits secs", dishes: "Volaille au vin jaune, Vieux comté, Curry" },
+  vif: { drink: [1, 3], taste: "1150", temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Citron, Pomme verte, Fleurs blanches", dishes: "Huîtres, Poisson grillé, Chèvre frais" },
+  sauvignon: { drink: [1, 5], taste: "2150", temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Agrumes, Buis, Pierre à fusil", dishes: "Crottin de chèvre, Poisson, Asperges" },
+  chenin: { drink: [3, 12], taste: "3150", temp: "10 à 12 °C", open: "30 min avant", aromas: "Coing, Tilleul, Miel", dishes: "Poisson en sauce, Volaille à la crème, Chèvre" },
+  chablis: { drink: [2, 7], taste: "2150", temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Citron, Craie, Fleurs blanches", dishes: "Huîtres, Fruits de mer, Poisson poché" },
+  grandChablis: { drink: [5, 15], taste: "3150", temp: "11 à 13 °C", open: "30 min avant", aromas: "Citron confit, Iode, Miel", dishes: "Homard, Turbot, Ris de veau" },
+  chardonnay: { drink: [1, 5], taste: "3130", temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Pomme, Amande, Beurre frais", dishes: "Poisson, Volaille à la crème, Comté jeune" },
+  meursault: { drink: [3, 10], taste: "4130", temp: "12 à 13 °C", open: "30 min avant", aromas: "Noisette, Beurre, Agrumes mûrs", dishes: "Homard, Volaille à la crème, Comté" },
+  montrachet: { drink: [7, 20], taste: "5140", temp: "12 à 14 °C", open: "1 h avant", aromas: "Miel, Noisette, Fleurs blanches", dishes: "Homard, Turbot, Poularde aux morilles" },
+  graves: { drink: [3, 12], taste: "3130", temp: "11 à 13 °C", open: "30 min avant", aromas: "Pamplemousse, Acacia, Fumé", dishes: "Bar, Saint-jacques, Volaille" },
+  riesling: { drink: [2, 9], taste: "2150", temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Citron, Pêche blanche, Minéral", dishes: "Choucroute, Truite, Sushis" },
+  aromatique: { drink: [2, 8], taste: "4220", temp: "9 à 11 °C", open: "Au moment de servir", aromas: "Litchi, Rose, Épices", dishes: "Cuisine thaïe, Munster, Foie gras" },
+  grandAlsace: { drink: [5, 15], taste: "4140", temp: "10 à 12 °C", open: "30 min avant", aromas: "Agrumes mûrs, Miel, Minéral", dishes: "Homard, Poisson noble, Volaille" },
+  rhoneBlanc: { drink: [1, 6], taste: "3120", temp: "11 à 13 °C", open: "Au moment de servir", aromas: "Pêche, Fleurs blanches, Amande", dishes: "Poisson, Volaille, Picodon" },
+  viognier: { drink: [1, 5], taste: "4120", temp: "11 à 13 °C", open: "Au moment de servir", aromas: "Abricot, Violette, Pêche", dishes: "Saint-jacques, Curry doux, Picodon" },
+  sudBlanc: { drink: [1, 4], taste: "3130", temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Pêche, Fenouil, Fleurs blanches", dishes: "Poisson grillé, Bouillabaisse, Chèvre" },
+  juraBlanc: { drink: [3, 12], taste: "4140", temp: "12 à 14 °C", open: "30 min avant", aromas: "Noix, Pomme mûre, Épices", dishes: "Comté, Volaille aux morilles, Fondue" },
+  jaune: { drink: [10, 50], taste: "5140", temp: "14 à 16 °C", open: "2 h avant", aromas: "Noix, Curry, Fruits secs", dishes: "Volaille au vin jaune, Vieux comté, Curry" },
   // Rosés, bulles, moelleux
-  rose: { drink: [0, 2], temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Pêche, Fraise, Agrumes", dishes: "Salade niçoise, Grillades, Tapas" },
-  roseTable: { drink: [1, 5], temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Fruits rouges, Épices, Orange", dishes: "Bouillabaisse, Agneau grillé, Paella" },
-  cremant: { drink: [1, 4], temp: "7 à 9 °C", open: "Au moment de servir", aromas: "Pomme, Brioche, Fleurs blanches", dishes: "Apéritif, Fruits de mer, Gougères" },
-  champagne: { drink: [5, 15], temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Brioche, Agrumes, Amande", dishes: "Apéritif, Huîtres, Volaille" },
-  bullesDouces: { drink: [0, 2], temp: "6 à 8 °C", open: "Au moment de servir", aromas: "Raisin frais, Rose, Pêche", dishes: "Tarte aux fruits, Fraises, Brioche" },
-  liquoreux: { drink: [5, 20], temp: "8 à 10 °C", open: "30 min avant", aromas: "Abricot confit, Miel, Safran", dishes: "Foie gras, Roquefort, Tarte aux abricots" },
-  sauternes: { drink: [8, 35], temp: "9 à 11 °C", open: "1 h avant", aromas: "Abricot confit, Miel, Safran", dishes: "Foie gras, Roquefort, Poulet rôti" },
-  moelleuxLoire: { drink: [5, 25], temp: "8 à 10 °C", open: "30 min avant", aromas: "Coing, Miel, Tilleul", dishes: "Foie gras, Fourme d'Ambert, Tarte tatin" },
-  muscat: { drink: [0, 3], temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Raisin frais, Citron, Menthe", dishes: "Melon, Tarte au citron, Roquefort" },
-  vdn: { drink: [3, 25], temp: "14 à 16 °C", open: "30 min avant", aromas: "Cacao, Figue, Fruits secs", dishes: "Fondant au chocolat, Bleu, Figues" },
+  rose: { drink: [0, 2], taste: "2130", temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Pêche, Fraise, Agrumes", dishes: "Salade niçoise, Grillades, Tapas" },
+  roseTable: { drink: [1, 5], taste: "3130", temp: "10 à 12 °C", open: "Au moment de servir", aromas: "Fruits rouges, Épices, Orange", dishes: "Bouillabaisse, Agneau grillé, Paella" },
+  cremant: { drink: [1, 4], taste: "2140", temp: "7 à 9 °C", open: "Au moment de servir", aromas: "Pomme, Brioche, Fleurs blanches", dishes: "Apéritif, Fruits de mer, Gougères" },
+  champagne: { drink: [5, 15], taste: "3150", temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Brioche, Agrumes, Amande", dishes: "Apéritif, Huîtres, Volaille" },
+  bullesDouces: { drink: [0, 2], taste: "1340", temp: "6 à 8 °C", open: "Au moment de servir", aromas: "Raisin frais, Rose, Pêche", dishes: "Tarte aux fruits, Fraises, Brioche" },
+  liquoreux: { drink: [5, 20], taste: "4430", temp: "8 à 10 °C", open: "30 min avant", aromas: "Abricot confit, Miel, Safran", dishes: "Foie gras, Roquefort, Tarte aux abricots" },
+  sauternes: { drink: [8, 35], taste: "5530", temp: "9 à 11 °C", open: "1 h avant", aromas: "Abricot confit, Miel, Safran", dishes: "Foie gras, Roquefort, Poulet rôti" },
+  moelleuxLoire: { drink: [5, 25], taste: "4450", temp: "8 à 10 °C", open: "30 min avant", aromas: "Coing, Miel, Tilleul", dishes: "Foie gras, Fourme d'Ambert, Tarte tatin" },
+  muscat: { drink: [0, 3], taste: "3430", temp: "8 à 10 °C", open: "Au moment de servir", aromas: "Raisin frais, Citron, Menthe", dishes: "Melon, Tarte au citron, Roquefort" },
+  vdn: { drink: [3, 25], taste: "5420", temp: "14 à 16 °C", open: "30 min avant", aromas: "Cacao, Figue, Fruits secs", dishes: "Fondant au chocolat, Bleu, Figues" },
 } satisfies Record<string, Style>
 
 type StyleId = keyof typeof STYLES
@@ -220,6 +234,7 @@ export function guideFor(wine: { appellation: string; region: string; color: Col
   const style: Style = STYLES[id as StyleId]
   return {
     drink: entry && known ? style.drink : null,
+    taste: entry && known ? (Object.fromEntries(TASTE.map((t, i) => [t.key, Number(style.taste[i]) || null])) as Taste) : null,
     temp: style.temp,
     open: style.open,
     aromas: list(style.aromas),
