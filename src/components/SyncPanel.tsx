@@ -2,13 +2,12 @@ import { useState } from "react"
 import { Field } from "@/components/Field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { sendCode, signOut, syncNow, useAccount, verifyCode } from "@/lib/account"
+import { signIn, signOut, syncNow, useAccount } from "@/lib/account"
 
 export function SyncPanel() {
   const account = useAccount()
   const [email, setEmail] = useState("")
-  const [code, setCode] = useState("")
-  const [sent, setSent] = useState(false)
+  const [password, setPassword] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -28,7 +27,7 @@ export function SyncPanel() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" onClick={() => void syncNow()}>Synchroniser</Button>
-          <Button variant="ghost" onClick={() => (setSent(false), void signOut())}>Se déconnecter</Button>
+          <Button variant="ghost" onClick={() => (setPassword(""), void signOut())}>Se déconnecter</Button>
         </div>
       </div>
     )
@@ -38,13 +37,9 @@ export function SyncPanel() {
     setBusy(true)
     setError("")
     try {
-      if (sent) await verifyCode(email.trim(), code.trim())
-      else {
-        await sendCode(email.trim())
-        setSent(true)
-      }
-    } catch {
-      setError(sent ? "Code incorrect ou expiré." : "Envoi impossible. Vérifie l'adresse et ta connexion, puis réessaie.")
+      await signIn(email.trim(), password)
+    } catch (e) {
+      setError((e as { status?: number }).status === 400 ? "E-mail ou mot de passe incorrect." : "Connexion impossible pour le moment. Réessaie.")
     } finally {
       setBusy(false)
     }
@@ -52,22 +47,14 @@ export function SyncPanel() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <p className="text-muted-foreground">
-        {sent ? `Saisis le code envoyé à ${email}.` : "Facultatif : retrouve ta cave sur ton iPhone et ton ordinateur."}
-      </p>
-      {sent ? (
-        <Field label="Code reçu" htmlFor="code" error={error}>
-          <Input id="code" required inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
-        </Field>
-      ) : (
-        <Field label="E-mail" htmlFor="email" error={error}>
-          <Input id="email" required type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-      )}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="outline" disabled={busy}>{sent ? "Se connecter" : "Recevoir un code"}</Button>
-        {sent && <Button type="button" variant="ghost" onClick={() => (setSent(false), setCode(""), setError(""))}>Changer d'adresse</Button>}
-      </div>
+      <p className="text-muted-foreground">Facultatif : retrouve ta cave sur ton iPhone et ton ordinateur.</p>
+      <Field label="E-mail" htmlFor="email">
+        <Input id="email" required type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </Field>
+      <Field label="Mot de passe" htmlFor="password" error={error}>
+        <Input id="password" required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+      </Field>
+      <Button type="submit" variant="outline" disabled={busy}>Se connecter</Button>
     </form>
   )
 }

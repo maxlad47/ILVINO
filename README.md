@@ -41,8 +41,8 @@ npm run build
 
 1. Créer un projet sur supabase.com.
 2. SQL Editor : coller le contenu de `supabase/schema.sql`, puis Run.
-3. Authentication, modèles d'e-mail « Magic Link » et « Confirm signup » : ajouter `{{ .Token }}` dans le texte.
-   Sans cela, l'e-mail contient un lien et non le code demandé par l'app.
+3. Authentication > Users > Add user : créer son compte (e-mail, mot de passe) en cochant « Auto Confirm User ».
+   Puis couper les inscriptions dans Authentication > Sign In / Providers.
 4. Mettre l'URL du projet et la clé publique dans `src/config.ts`.
 
 ## Activer la lecture par IA

@@ -103,13 +103,9 @@ async function run() {
   }
 }
 
-export async function sendCode(email: string) {
-  const { error } = await (await client()).auth.signInWithOtp({ email })
-  if (error) throw error
-}
-
-export async function verifyCode(email: string, token: string) {
-  const { error } = await (await client()).auth.verifyOtp({ email, token, type: "email" })
+/** Le compte est créé dans Supabase : aucun e-mail à envoyer. */
+export async function signIn(email: string, password: string) {
+  const { error } = await (await client()).auth.signInWithPassword({ email, password })
   if (error) throw error
   set({ email })
   await syncNow()
