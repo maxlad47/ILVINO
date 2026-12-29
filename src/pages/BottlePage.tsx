@@ -71,33 +71,31 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
       className="fixed inset-0 z-40 overflow-y-auto overscroll-contain"
       exit={{ pointerEvents: "none" }}
     >
-      <motion.div className="wall fixed inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28 }}>
-        <div className="absolute inset-0 bg-[radial-gradient(60%_42%_at_50%_24%,rgb(18_12_9/.25),rgb(18_12_9/.9)_100%)] lg:bg-[radial-gradient(38%_70%_at_27%_48%,rgb(18_12_9/.2),rgb(18_12_9/.92)_100%)]" />
-      </motion.div>
-      <Button variant="ghost" size="icon" className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 bg-background/80 lg:top-8 lg:right-8" aria-label="Reposer la bouteille" onClick={() => back(`/etagere/${shelfId}`)}>
+      <motion.div className="studio fixed inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.28 }} />
+      <Button variant="ghost" size="icon" className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-4 z-10 glass lg:top-8 lg:right-8" aria-label="Reposer la bouteille" onClick={() => back(`/etagere/${shelfId}`)}>
         <X className="!size-6" />
       </Button>
       <div className="relative mx-auto grid max-w-5xl px-6 pt-[calc(1.75rem+env(safe-area-inset-top))] pb-[calc(2.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[2fr_3fr] lg:items-center lg:gap-16 lg:py-12">
-        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(42vw,14.5dvh)] drop-shadow-[0_22px_22px_rgb(0_0_0/.8)] lg:w-[min(15rem,22dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
-          <Bottle wine={wine} />
+        <motion.div layoutId={`bottle-${wine.id}`} className="mx-auto w-[min(44vw,15.5dvh)] lg:w-[min(17rem,21dvh)]" transition={{ type: "spring", stiffness: 210, damping: 27 }}>
+          <Bottle wine={wine} className="reflet" />
         </motion.div>
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.14 } }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
-          <h1 ref={title} tabIndex={-1} className="mt-7 font-display text-4xl leading-[1.1] outline-none [overflow-wrap:anywhere] lg:mt-0 lg:text-6xl">
-            {wine.name} {wine.vintage && <span className="text-primary">{wine.vintage}</span>}
+          <h1 ref={title} tabIndex={-1} className="mt-14 text-center text-[2.125rem] leading-[1.08] outline-none [overflow-wrap:anywhere] lg:mt-0 lg:text-left lg:text-6xl">
+            {wine.name} {wine.vintage && <span className="font-normal text-muted-foreground">{wine.vintage}</span>}
           </h1>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3 lg:justify-start">
             <Button onClick={() => setDrinking(true)}>Marquer comme bue</Button>
             <Button variant="outline" onClick={() => go(`/modifier/${wine.id}`)}>Modifier</Button>
           </div>
-          <dl className="mt-8 border-t">
+          <dl className="mt-9 rounded-3xl bg-[#1c1c1e]/80 px-5">
             {facts.filter(([, v]) => v).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-6 border-b py-3">
+              <div key={k} className="flex justify-between gap-6 border-b py-3.5">
                 <dt className="text-muted-foreground">{k}</dt>
                 <dd className="text-right">{v}</dd>
               </div>
             ))}
-            <div className="flex items-center justify-between gap-6 border-b py-2">
+            <div className="flex items-center justify-between gap-6 py-1.5">
               <dt className="text-muted-foreground">Étagère</dt>
               <dd>
                 <Select value={shelfId === TRAY ? "" : shelfId} onValueChange={(v) => void moveTo(v)}>
@@ -116,7 +114,7 @@ export function BottlePage({ shelfId, wine, cellar, wines }: { shelfId: string; 
               </dd>
             </div>
           </dl>
-          {photo && <img src={photo} alt={`Photo de ${wine.name}`} className="mt-8 max-h-[70dvh] rounded-xl" />}
+          {photo && <img src={photo} alt={`Photo de ${wine.name}`} className="mt-8 max-h-[70dvh] rounded-3xl" />}
         </motion.div>
       </div>
       {drinking && (

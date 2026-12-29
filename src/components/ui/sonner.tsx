@@ -7,7 +7,7 @@ const Toaster = (props: React.ComponentProps<typeof Sonner>) => (
     offset={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }}
     mobileOffset={{ bottom: "calc(6rem + env(safe-area-inset-bottom))" }}
     toastOptions={{
-      style: { background: "var(--popover)", color: "var(--foreground)", border: "1px solid #7d5d33", borderRadius: 14, fontSize: 15 },
+      style: { background: "rgb(44 44 46 / .92)", backdropFilter: "blur(20px)", color: "var(--foreground)", border: "0.5px solid rgb(255 255 255 / .16)", borderRadius: 20, fontSize: 15 },
       actionButtonStyle: { background: "transparent", color: "var(--primary)", fontSize: 15, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3, height: 32 },
     }}
     {...props}

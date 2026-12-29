@@ -7,10 +7,10 @@ import { back } from "@/lib/router"
 export function Page({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-xl px-5 pt-[calc(.5rem+env(safe-area-inset-top))] pb-[calc(3rem+env(safe-area-inset-bottom))] lg:pt-8">
-      <Button variant="ghost" size="icon" className="-ml-3" aria-label="Retour" onClick={() => back()}>
-        <ChevronLeft className="!size-6" />
+      <Button variant="secondary" size="icon" className="-ml-1" aria-label="Retour" onClick={() => back()}>
+        <ChevronLeft className="!size-6 -translate-x-px" />
       </Button>
-      <h1 className="mt-1 mb-7 font-display text-4xl leading-tight">{title}</h1>
+      <h1 className="mt-2 mb-7 text-[2.125rem] leading-[1.1] lg:text-5xl">{title}</h1>
       {children}
     </main>
   )

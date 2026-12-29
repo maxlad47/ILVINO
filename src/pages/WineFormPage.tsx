@@ -146,7 +146,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
         )}
         <button
           type="button"
-          className="-mt-3 block min-h-11 text-left text-primary underline underline-offset-4"
+          className="-mt-3 block min-h-11 text-left text-muted-foreground hover:text-foreground"
           onClick={() => {
             setForeign(!foreign)
             set({ country: foreign ? FRANCE : "", region: "", appellation: "" })
@@ -201,7 +201,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
               <Input id="location" autoComplete="off" value={w.location} onChange={(e) => set({ location: e.target.value })} />
             </Field>
             <div className="flex items-center gap-4">
-              {photo && <img src={photo} alt="Photo de la bouteille" className="size-20 rounded-lg object-cover" />}
+              {photo && <img src={photo} alt="Photo de la bouteille" className="size-20 rounded-xl object-cover" />}
               <label className={buttonVariants({ variant: "outline", className: "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ring" })}>
                 <Camera /> {photo ? "Changer la photo" : "Ajouter une photo"}
                 <input

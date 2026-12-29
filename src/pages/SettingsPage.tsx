@@ -23,7 +23,7 @@ export function SettingsPage({ cellar }: { cellar: Cellar }) {
         Enregistrer
       </Button>
       <section className="mt-14 border-t pt-8">
-        <h2 className="mb-3 font-display text-2xl">Synchronisation</h2>
+        <h2 className="mb-3 text-2xl">Synchronisation</h2>
         <SyncPanel />
       </section>
     </Page>

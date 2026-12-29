@@ -22,7 +22,7 @@ npm run build
 
 ## Comment c'est fait
 
-- Bouteilles, bois et pierre sont des images 3D calculées avec Blender : `art/render.py`, puis `art/export.py`.
+- Les bouteilles sont des images 3D calculées avec Blender : `art/render.py`, puis `art/export.py`.
 - React, TypeScript, Vite, Tailwind, composants shadcn/ui restylés (`src/components/ui`).
 - Les données vivent sur l'appareil (IndexedDB, `src/lib/db.ts`). La synchronisation est facultative.
 - `src/lib/cellar.ts` décide du rangement : région, puis couleur, puis étagère libre.

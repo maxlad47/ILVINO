@@ -11,11 +11,11 @@ export function JournalPage({ tastings }: { tastings: Tasting[] }) {
       {tastings.length === 0 ? (
         <p className="text-lg text-muted-foreground">Les bouteilles que tu marques comme bues apparaissent ici, avec ta note.</p>
       ) : (
-        <ul className="border-t">
+        <ul className="overflow-hidden rounded-3xl bg-card">
           {tastings.map((t) => (
-            <li key={t.id} className="border-b">
-              <button type="button" onClick={() => setOpen(t)} className="flex w-full items-start gap-5 py-4 text-left focus-visible:outline-2 focus-visible:outline-ring">
-                <span className="w-18 shrink-0 font-display text-4xl leading-none text-primary tabular-nums">
+            <li key={t.id} className="border-b last:border-0">
+              <button type="button" onClick={() => setOpen(t)} className="flex w-full items-start gap-4 px-5 py-4.5 text-left hover:bg-white/4 focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring">
+                <span className="w-16 shrink-0 text-3xl leading-none font-semibold tracking-tight tabular-nums">
                   {t.score?.toLocaleString("fr-FR") ?? <span className="text-muted-foreground">–</span>}
                   {t.score !== null && <span className="sr-only"> sur 20</span>}
                 </span>

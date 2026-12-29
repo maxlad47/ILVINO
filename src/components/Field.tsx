@@ -23,7 +23,7 @@ export function Stepper({ label, value, min, max, onChange }: { label: string; v
       <Button type="button" variant="outline" size="icon" aria-label="Moins" disabled={value <= min} onClick={() => onChange(value - 1)}>
         <Minus />
       </Button>
-      <output className="min-w-10 text-center font-display text-2xl tabular-nums">{value}</output>
+      <output className="min-w-10 text-center text-xl font-medium tabular-nums">{value}</output>
       <Button type="button" variant="outline" size="icon" aria-label="Plus" disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus />
       </Button>

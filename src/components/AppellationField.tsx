@@ -22,12 +22,12 @@ export function AppellationField({ id, value, onChange, onPick }: Props) {
           if (e.key === "Enter") e.preventDefault()
         }}
         placeholder="Morgon, Pauillac…"
-        className="h-12 w-full rounded-lg border border-input bg-card px-3.5 text-base placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+        className="h-12 w-full rounded-xl border border-transparent bg-white/11 px-3.5 text-base placeholder:text-muted-foreground focus-visible:border-white/45 focus-visible:outline-none"
       />
       <CommandList
         hidden={!results.length}
         onPointerDown={(e) => e.preventDefault()}
-        className="absolute inset-x-0 top-full z-10 mt-1.5 rounded-xl border bg-popover p-1 shadow-lg"
+        className="absolute inset-x-0 top-full z-10 mt-1.5 rounded-2xl border bg-popover p-1 shadow-2xl"
       >
         {results.map((a) => (
           <CommandItem key={a.name} value={a.name} onSelect={() => (onPick(a), setOpen(false))} className="justify-between">

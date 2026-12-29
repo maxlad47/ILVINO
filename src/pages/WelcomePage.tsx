@@ -15,9 +15,9 @@ export function WelcomePage() {
   return (
     <main className="mx-auto grid max-w-6xl gap-7 px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(3rem+env(safe-area-inset-bottom))] lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-16 lg:gap-y-8 lg:px-8 lg:pt-12">
       <header>
-        <p className="font-display text-2xl">ILVINO</p>
-        <h1 className="mt-5 font-display text-[2.6rem] leading-[1.05] lg:text-5xl">Compose ta cave</h1>
-        <p className="mt-3 text-lg text-muted-foreground">Donne-lui la taille de la vraie. Tu pourras tout changer plus tard.</p>
+        <p className="text-lg font-semibold tracking-[.02em]">ILVINO</p>
+        <h1 className="mt-5 text-[2.75rem] leading-[1.04] lg:text-7xl">Compose ta cave</h1>
+        <p className="mt-4 text-xl leading-snug text-muted-foreground">Donne-lui la taille de la vraie. Tu pourras tout changer plus tard.</p>
       </header>
       <div className="lg:sticky lg:top-12 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Cabinet cellar={draft} layout={layout(draft, [])} />

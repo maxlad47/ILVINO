@@ -34,7 +34,7 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
 
   return (
     <motion.main
-      className="cave-interior fixed inset-0 z-30 flex flex-col text-foreground"
+      className="studio fixed inset-0 z-30 flex flex-col text-foreground"
       inert={covered}
       initial={reduced ? { opacity: 0 } : closed}
       animate={reduced ? { opacity: 1 } : open}
@@ -43,15 +43,15 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
     >
       <header className="mx-auto flex w-full max-w-6xl items-start justify-between px-6 pt-[calc(1.25rem+env(safe-area-inset-top))] lg:px-8 lg:pt-10">
         <div>
-          <h1 ref={title} tabIndex={-1} className="font-display text-4xl leading-tight outline-none lg:text-5xl">{label}</h1>
-          <p className="mt-1 text-muted-foreground">{bottlesLabel(slots.length)}</p>
+          <h1 ref={title} tabIndex={-1} className="text-[2.125rem] leading-[1.1] outline-none lg:text-6xl">{label}</h1>
+          <p className="mt-1.5 text-lg text-muted-foreground">{bottlesLabel(slots.length)}</p>
         </div>
-        <Button variant="ghost" size="icon" className="-mr-2 hover:bg-white/10" aria-label="Fermer l'étagère" onClick={() => back()}>
+        <Button variant="ghost" size="icon" className="glass -mr-1" aria-label="Fermer l'étagère" onClick={() => back()}>
           <X className="!size-6" />
         </Button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col justify-end lg:justify-center">
+      <div className="flex min-h-0 flex-1 flex-col justify-center">
         {groups.size === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
             <p className="text-lg text-muted-foreground">Cette étagère est vide.</p>
@@ -64,7 +64,7 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
         ) : (
           <motion.ul
             layoutScroll
-            className="flex snap-x snap-mandatory scroll-px-6 items-end gap-7 overflow-x-auto px-6 pt-6 [scrollbar-width:none] sm:gap-10 lg:px-8 [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
+            className="flex snap-x snap-mandatory scroll-px-6 items-start gap-7 overflow-x-auto px-6 pt-6 [scrollbar-width:none] sm:gap-10 lg:px-8 [&>:first-child]:ml-auto [&>:last-child]:mr-auto"
           >
             {[...groups.values()].map(({ wine, count }, i) => (
               <motion.li
@@ -78,19 +78,21 @@ export function ShelfPage({ id, cellar, wines, covered }: { id: string; cellar: 
                   type="button"
                   aria-label={`${wine.name}${wine.vintage ? ` ${wine.vintage}` : ""}, ${bottlesLabel(count).toLowerCase()}`}
                   onClick={() => go(`/etagere/${id}/${wine.id}`)}
-                  className="block rounded-lg outline-offset-4 transition-transform duration-300 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-[#ffe3b8]"
+                  className="block rounded-lg outline-offset-4 transition-transform duration-300 hover:-translate-y-2 focus-visible:outline-2 focus-visible:outline-ring"
                 >
-                  <span className="mb-3 block h-6 text-center text-muted-foreground tabular-nums">{count > 1 ? `× ${count}` : ""}</span>
                   <motion.div layoutId={`bottle-${wine.id}`}>
-                    <Bottle wine={wine} className="drop-shadow-[0_6px_10px_rgb(0_0_0/.75)] w-[clamp(6.5rem,min(31vw,14.5dvh),9.5rem)]" />
+                    <Bottle wine={wine} className="reflet w-[clamp(6.75rem,min(35vw,15.5dvh),11rem)]" />
                   </motion.div>
+                  <span className="mt-[max(4.5rem,9dvh)] block max-w-[clamp(6.75rem,min(35vw,15.5dvh),11rem)] text-center text-[15px] leading-snug">
+                    <span className="line-clamp-3 font-medium [overflow-wrap:anywhere]">{wine.name}</span>
+                    <span className="block text-muted-foreground tabular-nums">{[wine.vintage, count > 1 && `× ${count}`].filter(Boolean).join("  ")}</span>
+                  </span>
                 </button>
               </motion.li>
             ))}
           </motion.ul>
         )}
-        <div className="wood relative h-11 shrink-0 lg:h-13" />
-        <div className="h-[calc(12dvh+env(safe-area-inset-bottom))] shrink-0 lg:h-0" />
+        <div className="h-[calc(3dvh+env(safe-area-inset-bottom))] shrink-0" />
       </div>
     </motion.main>
   )

@@ -15,22 +15,21 @@ export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] })
   })).filter((c) => c.count > 0)
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-x-16 px-4 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[minmax(0,19rem)_1fr] lg:items-center lg:px-8 lg:pt-28 lg:pb-12">
+    <main className="mx-auto grid max-w-6xl gap-x-16 px-4 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[minmax(0,19rem)_1fr] lg:items-center lg:px-8 lg:pt-28 lg:pb-12">
       <header className="lg:self-start lg:pt-10">
         <div className="flex items-center justify-between lg:hidden">
-          <span className="pl-1 font-display text-[1.7rem] leading-none">ILVINO</span>
+          <span className="pl-1 text-lg font-semibold tracking-[.02em]">ILVINO</span>
           <Shortcuts />
         </div>
-        <h1 className="mt-3 pl-1 text-base text-foreground/85 lg:mt-0 lg:pl-0 lg:font-display lg:text-5xl lg:leading-[1.08] lg:text-foreground">
+        <h1 className="mt-3 pl-1 text-[2.125rem] leading-[1.1] lg:mt-0 lg:pl-0 lg:text-5xl">
           {bottlesLabel(l.total)}
-          <span className="lg:mt-3 lg:block lg:font-sans lg:text-lg lg:text-muted-foreground">
-            <span className="lg:hidden">, </span>
+          <span className="mt-1 block text-lg font-normal tracking-normal text-muted-foreground lg:mt-3 lg:text-xl">
             {plural(room, "place libre", "places libres")}
           </span>
         </h1>
-        <dl className="mt-8 hidden border-t lg:block">
+        <dl className="mt-10 hidden rounded-3xl bg-card px-5 lg:block">
           {byColor.map((c) => (
-            <div key={c.id} className="flex justify-between border-b py-3">
+            <div key={c.id} className="flex justify-between border-b py-3.5 last:border-0">
               <dt>{c.many}</dt>
               <dd className="tabular-nums">{c.count}</dd>
             </div>
@@ -41,7 +40,7 @@ export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] })
         </div>
       </header>
 
-      <div className="mt-4 lg:mt-0">
+      <div className="mt-6 lg:mt-0">
         {l.total === 0 && (
           <div className="mb-5 text-center">
             <Button onClick={() => go("/ajouter")}>Ajouter ma première bouteille</Button>
@@ -64,9 +63,9 @@ function Shortcuts({ labels }: { labels?: boolean }) {
     { path: "/reglages", label: "Régler ma cave", icon: SlidersHorizontal },
   ]
   return (
-    <div className={labels ? "flex flex-col items-start" : "flex"}>
+    <div className={labels ? "flex flex-col items-start" : "flex gap-2.5"}>
       {items.map(({ path, label, icon: Icon }) => (
-        <Button key={path} variant="ghost" size={labels ? "sm" : "icon"} className={labels ? "px-3 text-base" : ""} aria-label={label} onClick={() => go(path)}>
+        <Button key={path} variant={labels ? "ghost" : "secondary"} size={labels ? "sm" : "icon"} className={labels ? "px-3 text-base" : ""} aria-label={label} onClick={() => go(path)}>
           <Icon strokeWidth={1.7} />
           {labels && label}
         </Button>
