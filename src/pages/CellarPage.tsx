@@ -6,7 +6,7 @@ import { layout } from "@/lib/cellar"
 import { go } from "@/lib/router"
 import { bottlesLabel, COLORS, plural, type Cellar, type Wine } from "@/lib/wine"
 
-export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] }) {
+export function CellarPage({ cellar, wines, open }: { cellar: Cellar; wines: Wine[]; open: boolean }) {
   const l = layout(cellar, wines)
   const room = cellar.cols * cellar.shelves.length - (l.total - l.tray.length)
   const byColor = COLORS.map((c) => ({
@@ -15,7 +15,7 @@ export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] })
   })).filter((c) => c.count > 0)
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-x-16 px-4 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[minmax(0,19rem)_1fr] lg:items-center lg:px-8 lg:pt-28 lg:pb-12">
+    <main className="mx-auto grid max-w-6xl overflow-x-clip gap-x-16 px-4 pt-[calc(.75rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] lg:min-h-dvh lg:grid-cols-[minmax(0,19rem)_1fr] lg:items-center lg:px-8 lg:pt-28 lg:pb-12">
       <header className="lg:self-start lg:pt-10">
         <div className="flex items-center justify-between lg:hidden">
           <span className="pl-1 text-lg font-semibold tracking-[.02em]">ILVINO</span>
@@ -46,7 +46,7 @@ export function CellarPage({ cellar, wines }: { cellar: Cellar; wines: Wine[] })
             <Button onClick={() => go("/ajouter")}>Ajouter ma première bouteille</Button>
           </div>
         )}
-        <Cabinet cellar={cellar} layout={l} onOpen={(id, rect) => (rememberShelf(rect), go(`/etagere/${id}`))} />
+        <Cabinet cellar={cellar} layout={l} open={open} onOpen={(id, rect) => (rememberShelf(rect), go(`/etagere/${id}`))} />
         {l.tray.length > 0 && (
           <Button variant="outline" className="mx-auto mt-5 flex" onClick={() => go("/etagere/a-ranger")}>
             {bottlesLabel(l.tray.length)} à ranger

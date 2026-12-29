@@ -2,7 +2,7 @@
 
     python art/render.py <dossier de sortie> <échantillons> [noms...]
 
-Noms : stand-<forme>-<couleur>, end-<couleur>.
+Noms : stand-<forme>-<couleur>, lying-<couleur>, shelf-bas, shelf-haut, steel.
 """
 import math
 import os
@@ -351,29 +351,124 @@ def stand(shape, color):
     shoot(s, f"stand-{shape}-{color}", 600, 2181)
 
 
-def end(color):
-    """Bouteille couchée, goulot vers soi."""
+# --- L'armoire. Vue de face, à peine plongeante, sans perspective : les clayettes
+# s'empilent alors à l'identique, quel que soit leur nombre. Dimensions en cm.
+TILT = math.radians(7)
+CELL, PITCH, TALL = 9.5, 14.0, 39.0  # largeur d'une bouteille, hauteur d'une clayette, d'un présentoir
+FRONT = -30.0                        # face avant du plancher ; le chant est juste devant
+RAIL = 3.2
+
+
+def look(width, height):
+    """Cadre dont le bas suit le dessous du chant."""
+    v = height / 2 - RAIL - 0.25
+    y, z = FRONT - v * math.sin(TILT), v * math.cos(TILT)
+    d = 200
+    camera((0, y - d * math.cos(TILT), z + d * math.sin(TILT)), (0, y, z), ortho=max(width, height))
+
+
+def beech():
+    """Hêtre clair verni : fil horizontal et petites mailles."""
+    m = material("hetre", (0.6, 0.36, 0.16), 0, 0.42, Coat_Weight=0.25, Coat_Roughness=0.25)
+    t = m.node_tree
+    co = t.nodes.new("ShaderNodeTexCoord")
+    total = None
+    for stretch, scale, detail in (((0.03, 1, 1), 1.6, 5), ((0.12, 2, 2), 7, 8)):
+        mp = t.nodes.new("ShaderNodeMapping")
+        mp.inputs["Scale"].default_value = stretch
+        n = t.nodes.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = detail
+        t.links.new(co.outputs["Object"], mp.inputs[0])
+        t.links.new(mp.outputs[0], n.inputs[0])
+        if total is None:
+            total = n
+        else:
+            mix = t.nodes.new("ShaderNodeMath")
+            mix.operation = "MULTIPLY_ADD"
+            mix.inputs[1].default_value = 0.5
+            t.links.new(n.outputs[0], mix.inputs[0])
+            t.links.new(total.outputs[0], mix.inputs[2])
+            total = mix
+    ramp = t.nodes.new("ShaderNodeValToRGB")
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.55, (0.60, 0.325, 0.115, 1)
+    e[1].position, e[1].color = 0.95, (0.92, 0.61, 0.29, 1)
+    t.links.new(total.outputs[0], ramp.inputs[0])
+    t.links.new(ramp.outputs[0], t.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
+
+
+def box(size, loc, mat, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    o = bpy.context.object
+    o.scale = size
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if bevel:
+        b = o.modifiers.new("b", "BEVEL")
+        b.width, b.segments = bevel, 4
+    o.data.materials.append(mat)
+    return o
+
+
+def shelf(kind="bas"):
+    """Une clayette vide : chant en hêtre, lattes, fond noir de l'armoire."""
+    s = reset()
+    height = TALL if kind == "haut" else PITCH
+    wood = beech()
+    deck = material("plancher", (0.055, 0.034, 0.020), 0, 0.45)
+    black = material("fond", (0.006, 0.006, 0.007), 0, 0.5)
+    noise_bump(black, 6, 0.25)
+    box((80, 1.8, RAIL + .4), (0, FRONT - .9, .4 - (RAIL + .4) / 2), wood, 0.28)
+    box((80, 1.8, RAIL + .4), (0, FRONT - .9, .4 - (RAIL + .4) / 2 + height), wood, 0.28)
+    for i in range(6):
+        for lift in (0, height):
+            box((80, 4.2, .8), (0, FRONT + 4 + i * 7.6, -.4 + lift), deck, 0.12)
+    box((80, 1, 90), (0, 15, 0), black)
+    # Rampe LED au ras du chant supérieur, et la lumière de la pièce
+    area((0, FRONT - 6, height - 1), (0, FRONT + 24, 1), 76, 2600 if kind == "bas" else 9000, (1, 0.95, 0.87), 2, reflect=False)
+    area((0, FRONT - 60, 46), (0, FRONT, 0), 90, 52000 if kind == "bas" else 46000, (1, 0.97, 0.93), 26)
+    look(57, height)
+    shoot(s, f"shelf-{kind}", 1400, round(1400 * height / 57), alpha=False)
+
+
+def lying(color):
+    """Bouteille couchée sur sa clayette, goulot vers soi, avec son ombre."""
     s = reset()
     shape = {"bulles": "champagne", "rouge": "bordeaux"}.get(color, "bourgogne")
-    # La lumière traverse ici toute la longueur du vin : on l'allège pour garder sa teinte.
-    parts, _ = bottle(shape, color, tint=0.3)
+    parts, top = bottle(shape, color, tint=0.35)
     r = max(p[0] for p in SHAPES[shape])
     pivot = bpy.data.objects.new("pivot", None)
     bpy.context.collection.objects.link(pivot)
     for o in parts:
         o.parent = pivot
-    pivot.rotation_euler = (math.radians(90), 0, 0)
-    softbox((-10, -34, 42), (0, -16, 0), 50, 30, 7)
-    softbox((0, 26, 30), (0, -4, 0), 60, 24, 3)
-    softbox((-46, -30, 0), (0, -14, 0), 16, 40, 2)
-    softbox((46, -30, 0), (0, -14, 0), 16, 40, 2)
-    softbox((-20, -150, 60), (0, -28, 0), 90, 70, 2.2)
-    softbox((0, 26, 0), (0, 0, 0), 60, 60, 1.2).visible_glossy = False
-    area((-10, -90, 40), (0, -28, 0), 24, 50000, reflect=False)
-    camera((0, -160, 0), (0, 0, 0), ortho=r * 2.05)
-    shoot(s, f"end-{color}", 360, 360)
+    # Étiquette vers le haut
+    pivot.rotation_euler = (math.radians(90), math.radians(180), 0)
+    pivot.location = (0, FRONT + .8 + top, r + .02)
+    floor = box((60, 44, .5), (0, FRONT + 22, -.25), material("sol", (0.4, 0.25, 0.12)))
+    floor.is_shadow_catcher = True
+    softbox((-14, FRONT - 34, 44), (0, FRONT + 8, 4), 46, 26, 6)
+    softbox((0, FRONT + 10, 34), (0, FRONT + 14, 4), 30, 30, 2.4)
+    softbox((-40, FRONT - 12, 8), (0, FRONT + 8, 4), 16, 34, 2.2)
+    softbox((40, FRONT - 12, 8), (0, FRONT + 8, 4), 16, 34, 1.4)
+    softbox((0, 34, 8), (0, 0, 5), 60, 50, 1.0).visible_glossy = False
+    area((-10, FRONT - 70, 44), (0, FRONT, 3), 26, 34000, (1, 0.97, 0.93), reflect=False)
+    look(CELL, PITCH)
+    shoot(s, f"lying-{color}", 240, round(240 * PITCH / CELL))
+
+
+def steel():
+    """Bandeau en acier brossé du tableau de commande."""
+    s = reset()
+    m = material("acier", (0.62, 0.61, 0.59), 1, 0.34)
+    noise_bump(m, 5, 0.35, (0.012, 1, 3), 8)
+    box((60, 1, 5), (0, 0, 0), m)
+    softbox((-14, -40, 26), (0, 0, 0), 80, 50, 5)
+    softbox((40, -30, 0), (0, 0, 0), 60, 50, 3)
+    camera((0, -80, 0), (0, 0, 0), ortho=57)
+    shoot(s, "steel", 1200, 90, alpha=False)
 
 
 for name in NAMES:
     kind, *rest = name.split("-")
-    {"stand": stand, "end": end}[kind](*rest)
+    {"stand": stand, "lying": lying, "shelf": shelf, "steel": steel}[kind](*rest)

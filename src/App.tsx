@@ -55,7 +55,7 @@ function Content() {
         ) : section === "acheter" ? (
           <SoonPage title="Acheter" text="Des idées de domaines par région et par budget arriveront ici." />
         ) : (
-          <CellarPage cellar={cellar} wines={wines} />
+          <CellarPage cellar={cellar} wines={wines} open={shelfOpen} />
         )}
         <Nav route={route} />
       </div>

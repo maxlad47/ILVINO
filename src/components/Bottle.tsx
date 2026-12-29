@@ -4,18 +4,11 @@ import { cn } from "@/lib/utils"
 
 // Images calculées par art/render.py.
 const files = import.meta.glob<string>("../assets/*.webp", { eager: true, query: "?url", import: "default" })
-const image = (name: string) => files[`../assets/${name}.webp`]
+export const image = (name: string) => files[`../assets/${name}.webp`]
 
-/** Bouteille couchée, goulot vers soi. */
-export const BottleEnd = ({ color }: { color: Color }) => (
-  <img src={image(`end-${color}`)} alt="" draggable={false} className="block aspect-square w-full" />
-)
-
-/** Place libre : l'empreinte d'une bouteille. */
-export const EmptySlot = () => (
-  <span className="grid aspect-square w-full place-items-center" aria-hidden>
-    <span className="size-[88%] rounded-full bg-[radial-gradient(circle_at_50%_30%,rgb(255_255_255/.015),rgb(255_255_255/.05))] shadow-[inset_0_1px_3px_rgb(0_0_0/.7),0_0_0_1px_rgb(255_255_255/.07)]" />
-  </span>
+/** Bouteille couchée sur sa clayette, goulot vers soi. Même cadrage que l'image de la clayette. */
+export const LyingBottle = ({ color }: { color: Color }) => (
+  <img src={image(`lying-${color}`)} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
 )
 
 type Shape = "bordeaux" | "bourgogne" | "flute" | "champagne"
