@@ -29,7 +29,7 @@ const Label = z.object({
   about: z.string().describe("Une phrase simple sur le lieu ou le domaine, 25 mots au plus."),
 })
 
-const SYSTEM = `Tu identifies la bouteille de vin principale d'une photo pour une application de cave personnelle, puis tu donnes des conseils à un amateur curieux, en français simple.
+const SYSTEM = `Tu identifies la bouteille de vin principale d'une ou plusieurs photos (face, dos, col de la même bouteille) pour une application de cave personnelle, puis tu donnes des conseils à un amateur curieux, en français simple.
 
 Lis d'abord l'étiquette. Le nom, le millésime et l'appellation doivent venir de la photo : si un élément n'est pas lisible, laisse-le vide ou null, car une erreur fausserait la cave. Complète le reste (cépages, apogée, service, accords) avec ta connaissance de ce vin, ou à défaut de son appellation. L'apogée tient compte du millésime et du niveau réel du domaine. N'écris dans « about » que ce dont tu es sûr.
 
@@ -39,14 +39,15 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors })
 
   // L'inscription est ouverte : seules les adresses autorisées peuvent dépenser.
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!)
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, req.headers.get("apikey") ?? Deno.env.get("SUPABASE_ANON_KEY")!)
   const { data } = await sb.auth.getUser((req.headers.get("Authorization") ?? "").replace(/^Bearer /, ""))
   const allowed = (Deno.env.get("ILVINO_EMAILS") ?? "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean)
   if (!data.user?.email || !allowed.includes(data.user.email.toLowerCase())) return reply(403, { error: "Compte non autorisé" })
 
   const body = await req.json().catch(() => null)
-  const photo = body?.photo
-  if (typeof photo !== "string" || !photo || photo.length > 4_000_000) return reply(400, { error: "Photo manquante ou trop lourde" })
+  const photos: unknown = body?.photos
+  const valid = Array.isArray(photos) && photos.length > 0 && photos.length <= 3 && photos.every((p) => typeof p === "string" && p && p.length < 4_000_000)
+  if (!valid) return reply(400, { error: "Photo manquante ou trop lourde" })
 
   try {
     const res = await new Anthropic({ maxRetries: 1, timeout: 40_000 }).beta.messages.parse({
@@ -60,7 +61,7 @@ Deno.serve(async (req) => {
         {
           role: "user",
           content: [
-            { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo } },
+            ...(photos as string[]).map((data) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data } })),
             { type: "text", text: "Quelle est cette bouteille ?" },
           ],
         },

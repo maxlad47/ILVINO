@@ -49,13 +49,12 @@ npm run build
 
 ## Activer la lecture par IA
 
-Après la synchronisation, avec une clé API Anthropic :
+Après la synchronisation, depuis le site Supabase (possible sur téléphone) :
 
-```bash
-npx supabase login
-npx supabase secrets set ANTHROPIC_API_KEY=... ILVINO_EMAILS=adresse@exemple.fr --project-ref <ref>
-npx supabase functions deploy lire-etiquette --project-ref <ref>
-```
+1. Edge Functions > Secrets : ajouter `ANTHROPIC_API_KEY` (clé créée sur platform.claude.com) et `ILVINO_EMAILS` (l'adresse du compte ILVINO).
+2. Edge Functions > Deploy a new function > Via Editor : la nommer `lire-etiquette`, coller
+   `supabase/functions/lire-etiquette/index.ts`, puis déployer.
+3. Dans ses réglages, désactiver « Verify JWT » : la fonction vérifie elle-même le compte et l'adresse.
 
 Seules les adresses de `ILVINO_EMAILS` peuvent l'utiliser. La photo est alors envoyée à Anthropic.
 

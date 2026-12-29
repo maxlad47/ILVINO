@@ -40,15 +40,15 @@ async function readHere(photos: string[]): Promise<Reading> {
   return understand(lines)
 }
 
-/** Lit l'étiquette : par l'IA si elle est activée, sinon sur l'appareil. */
-export async function scan(file: File): Promise<Reading> {
+/** Lit une bouteille, sur une ou plusieurs photos : par l'IA si elle est activée, sinon sur l'appareil. */
+export async function scan(files: File[]): Promise<Reading> {
   if (canAsk()) {
     try {
-      const reading = checkReading(await askLabel(await shrink(file, 1600)))
+      const reading = checkReading(await askLabel(await Promise.all(files.map((f) => shrink(f, 1600)))))
       if (reading) return reading
     } catch (e) {
       console.warn("Lecture en ligne impossible, lecture sur l'appareil", e)
     }
   }
-  return readHere([await shrink(file, 1200, 1, 0.95), await shrink(file, 2400, 2, 0.95)])
+  return readHere(await Promise.all(files.flatMap((f) => [shrink(f, 1200, 1, 0.95), shrink(f, 2400, 2, 0.95)])))
 }

@@ -3,14 +3,14 @@ import { buttonVariants } from "@/components/ui/button"
 import type { Reading } from "@/lib/label"
 import { cn } from "@/lib/utils"
 
-type Props = { state: Reading | "busy" | "failed" | null; photo: string | null; onPhoto: (file: File) => void }
+type Props = { state: Reading | "busy" | "failed" | null; photo: string | null; onPhoto: (file: File) => void; onMore: (file: File) => void }
 
 /** Photographier l'étiquette remplit la fiche. */
-export function ScanCard({ state, photo, onPhoto }: Props) {
-  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+export function ScanCard({ state, photo, onPhoto, onMore }: Props) {
+  const pick = (send = onPhoto) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ""
-    if (file) onPhoto(file)
+    if (file) send(file)
   }
   const focus = "cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ring"
   const found = typeof state === "object" && state
@@ -36,9 +36,15 @@ export function ScanCard({ state, photo, onPhoto }: Props) {
                 ? `Il me manque ${new Intl.ListFormat("fr").format(missing as string[])}. Vérifie le reste.`
                 : "Tout est rempli, vérifie et range."}
           </p>
-          <label className={cn("inline-flex min-h-11 items-center gap-2 rounded-full text-muted-foreground hover:text-foreground", focus)}>
+          {missing.length > 0 && (
+            <label className={buttonVariants({ variant: "outline", size: "sm", className: cn("min-h-11", focus) })}>
+              <Camera /> Ajouter le dos ou le col
+              <input type="file" accept="image/*" className="sr-only" onChange={pick(onMore)} />
+            </label>
+          )}
+          <label className={cn("flex w-fit min-h-11 items-center gap-2 rounded-full text-muted-foreground hover:text-foreground", focus)}>
             <Camera className="size-5" /> Reprendre la photo
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
+            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick()} />
           </label>
         </div>
       </div>
@@ -48,11 +54,11 @@ export function ScanCard({ state, photo, onPhoto }: Props) {
     <div className="mb-10">
       <label className={buttonVariants({ size: "lg", className: cn("h-16 w-full text-lg", focus) })}>
         <Camera className="!size-6" /> Photographier l'étiquette
-        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick} />
+        <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={pick()} />
       </label>
       <label className={buttonVariants({ variant: "ghost", className: cn("mt-2 w-full", focus) })}>
         <Images /> Choisir une photo
-        <input type="file" accept="image/*" className="sr-only" onChange={pick} />
+        <input type="file" accept="image/*" className="sr-only" onChange={pick()} />
       </label>
       <p className="mt-6 border-t pt-6 text-muted-foreground">Ou remplis à la main. Seul le nom est obligatoire.</p>
     </div>

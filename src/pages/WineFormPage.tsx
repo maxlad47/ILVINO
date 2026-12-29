@@ -49,10 +49,15 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
   const target = wine ? undefined : place(draft, 1, cellar, freeSlots(cellar, wines))[0]
   const shelf = cellar.shelves.find((s) => s.id === target)
 
-  async function scanLabel(file: File) {
+  // Une photo de plus (dos, col) complète la première sans effacer ce qui a été corrigé à la main.
+  const colorGuess = useRef<Color>("rouge")
+  const files = useRef<File[]>([])
+  async function scanLabel(file: File, more = false) {
+    const before = more && typeof reading === "object" ? reading : null
+    files.current = more ? [...files.current, file].slice(-3) : [file]
     const mine = ++turn.current
     setReading("busy")
-    const [picture, read] = await Promise.allSettled([shrink(file), scan(file)])
+    const [picture, read] = await Promise.allSettled([shrink(files.current[0]), scan(files.current)])
     if (mine !== turn.current) return
     if (picture.status === "rejected") {
       setReading(null)
@@ -61,14 +66,24 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
     setNewPhoto(picture.value)
     if (read.status === "rejected") return setReading("failed")
     const r = read.value
+    if (more) {
+      const kept = (now: string, old: string | undefined) => now !== "" && now !== (old ?? "")
+      if (kept(w.name, before?.name) || !r.name) r.name = w.name
+      if (kept(w.producer, before?.producer) || !r.producer) r.producer = w.producer
+      if (kept(vintage, before?.vintage?.toString()) || !r.vintage) r.vintage = Number(vintage) || null
+      if (kept(w.appellation, before?.appellation) || !r.appellation) Object.assign(r, { appellation: w.appellation, region: w.region, country: w.country })
+      if (before?.color && !r.color) r.color = before.color
+      if (w.color !== colorGuess.current) r.color = w.color
+    }
     const abroad = Boolean(r.country) && r.country !== FRANCE
     setReading(r.name || r.appellation || r.vintage ? r : "failed")
     setErrors({})
     setForeign(abroad)
     setVintage(r.vintage?.toString() ?? "")
+    colorGuess.current = r.color ?? findAppellation(r.appellation)?.colors[0] ?? "rouge"
     set({
       name: r.name, producer: r.producer, appellation: r.appellation, region: r.region,
-      country: abroad ? r.country : FRANCE, color: r.color ?? findAppellation(r.appellation)?.colors[0] ?? "rouge", sheet: r.sheet,
+      country: abroad ? r.country : FRANCE, color: colorGuess.current, sheet: r.sheet,
     })
   }
 
@@ -136,7 +151,7 @@ export function WineFormPage({ wine, cellar, wines }: { wine?: Wine; cellar: Cel
 
   return (
     <Page title={wine ? "Modifier le vin" : "Nouvelle bouteille"}>
-      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} />}
+      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} onMore={(f) => void scanLabel(f, true)} />}
       <form onSubmit={submit} noValidate className="space-y-6" inert={reading === "busy"}>
         <Field label="Nom du vin" htmlFor="name" error={errors.name}>
           <Input id="name" autoComplete="off" value={w.name} onChange={(e) => set({ name: e.target.value })} {...err("name")} />

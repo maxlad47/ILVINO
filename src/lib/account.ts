@@ -139,9 +139,9 @@ export async function startAccount() {
 /** L'IA passe par le compte : c'est lui qui protège la clé. */
 export const canAsk = () => account.available && Boolean(account.email) && navigator.onLine
 
-export async function askLabel(photo: string): Promise<unknown> {
+export async function askLabel(photos: string[]): Promise<unknown> {
   const { data, error } = await (await client()).functions.invoke("lire-etiquette", {
-    body: { photo: photo.slice(photo.indexOf(",") + 1) },
+    body: { photos: photos.map((p) => p.slice(p.indexOf(",") + 1)) },
     signal: AbortSignal.timeout(45_000),
   })
   if (error) throw error
