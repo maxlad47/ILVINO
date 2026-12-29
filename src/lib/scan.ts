@@ -1,5 +1,6 @@
 import { understand, type Reading } from "./label"
 import type { Line, Photo, Pixels } from "./ocr"
+import { complete, enough, findCode, vote } from "./vote"
 
 /** Le lecteur tourne à part, pour que l'écran reste fluide. Chargé à la première photo. */
 let reader: Worker | null = null
@@ -67,17 +68,55 @@ function read(photo: Photo, pass: number): Promise<Line[]> {
 export type ToReader = { width: number; height: number; pass: number; models: string } | { pixels: Pixels }
 export type FromReader = { view: Parameters<Photo["view"]> } | { lines: Line[] } | { error: string }
 
-/** Lit une bouteille sur une ou plusieurs photos, sans rien envoyer. */
-export async function scan(files: File[]): Promise<Reading> {
-  const lines: Line[] = []
-  for (const [i, file] of files.entries()) {
-    const photo = await open(file)
-    try {
-      lines.push(...(await read(photo, i * 2)))
-    } finally {
-      photo.close()
-    }
+/** Une vue de la bouteille : une photo, ou plusieurs images prises à la suite. */
+export type Shot = File[]
+
+/** Une image déjà lue n'est pas relue quand on ajoute le dos ou le code-barres. */
+const done = new WeakMap<File, Line[]>()
+
+async function linesOf(file: File): Promise<Line[]> {
+  const known = done.get(file)
+  if (known) return known
+  const photo = await open(file)
+  try {
+    const lines = await read(photo, 0)
+    done.set(file, lines)
+    return lines
+  } finally {
+    photo.close()
   }
+}
+
+/** Code-barres d'une photo, s'il y en a un. Une panne du lecteur ne bloque pas la lecture de l'étiquette. */
+async function codeOf(shots: Shot[]): Promise<string | null> {
+  for (const file of shots.map((s) => s[0]).reverse()) {
+    const code = await import("./barcode").then((m) => m.readCode(file)).catch(() => null)
+    if (code) return code
+  }
+  return null
+}
+
+export type Scan = Reading & { /** Bouteille retrouvée par son code-barres, ou code absent de la base. */ code?: "known" | "unknown" }
+
+/** Lit une bouteille, sans rien envoyer. Plusieurs images de la même vue sont lues chacune, puis mises d'accord. */
+export async function scan(shots: Shot[], code: string | null = null, onRound?: (round: number) => void): Promise<Scan> {
   const { default: producers } = await import("@/data/producers.json")
-  return understand(lines, producers)
+  const readings: Reading[] = []
+  const seen: Line[] = []
+  const rounds = Math.max(...shots.map((s) => s.length))
+  for (let k = 0; k < rounds; k++) {
+    onRound?.(k)
+    const lines: Line[] = []
+    for (const [i, shot] of shots.entries()) lines.push(...(await linesOf(shot[Math.min(k, shot.length - 1)])).map((l) => ({ ...l, pass: l.pass + (k * shots.length + i) * 2 })))
+    readings.push(understand(lines, producers))
+    seen.push(...lines)
+    if (enough(readings)) break
+  }
+  // Toutes les images lues ensemble ont aussi leur voix.
+  if (readings.length > 1) readings.push(understand(seen, producers))
+  const reading = vote(readings)
+  const found = code ?? (await codeOf(shots))
+  if (!found) return reading
+  const known = await import("@/data/barcodes.json").then((m) => findCode(m.default, found)).catch(() => undefined)
+  return known ? { ...complete(reading, known), code: "known" } : { ...reading, code: "unknown" }
 }

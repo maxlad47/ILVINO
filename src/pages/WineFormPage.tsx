@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { AppellationField } from "@/components/AppellationField"
 import { Field, Stepper } from "@/components/Field"
 import { Page } from "@/components/Page"
+import { LabelCamera } from "@/components/LabelCamera"
 import { ScanCard } from "@/components/ScanCard"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
@@ -12,10 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { findAppellation, normalize, REGIONS } from "@/data/appellations"
 import { freeSlots, place, resize } from "@/lib/cellar"
-import type { Reading } from "@/lib/label"
 import { shrink } from "@/lib/photo"
 import { back, go } from "@/lib/router"
-import { scan } from "@/lib/scan"
+import { scan, type Scan, type Shot } from "@/lib/scan"
 import { deleteWine, saveWine, saveWishes } from "@/lib/store"
 import { usePhoto } from "@/lib/usePhoto"
 import { cn } from "@/lib/utils"
@@ -37,7 +37,9 @@ export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine;
   const [newPhoto, setNewPhoto] = useState<string | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
-  const [reading, setReading] = useState<Reading | "busy" | "failed" | null>(null)
+  const [reading, setReading] = useState<Scan | "busy" | "failed" | null>(null)
+  const [round, setRound] = useState(0)
+  const [film, setFilm] = useState<"label" | "code" | null>(null)
 
   // Une nouvelle photo rend caduque la lecture précédente.
   const turn = useRef(0)
@@ -64,17 +66,23 @@ export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine;
 
   // Une photo de plus (dos, col) complète la première sans effacer ce qui a été corrigé à la main.
   const colorGuess = useRef<Color>("rouge")
-  const files = useRef<File[]>([])
-  async function scanLabel(file: File, more = false) {
-    const before = more && typeof reading === "object" ? reading : null
-    await readAll(more ? [...files.current, file].slice(-3) : [file], more, before)
+  const shots = useRef<Shot[]>([])
+  const code = useRef<string | null>(null)
+  async function scanLabel(shot: Shot, more = false) {
+    if (!more) code.current = null
+    await readAll(more ? [...shots.current, shot].slice(-3) : [shot], more, more && typeof reading === "object" ? reading : null)
+  }
+  async function scanCode(found: string) {
+    code.current = found
+    await readAll(shots.current, true, typeof reading === "object" ? reading : null)
   }
 
-  async function readAll(all: File[], more = false, before: Reading | null = null) {
-    files.current = all
+  async function readAll(all: Shot[], more = false, before: Scan | null = null) {
+    shots.current = all
     const mine = ++turn.current
+    setRound(0)
     setReading("busy")
-    const [picture, read] = await Promise.allSettled([shrink(all[0]), scan(all)])
+    const [picture, read] = await Promise.allSettled([shrink(all[0][0]), scan(all, code.current, (k) => mine === turn.current && setRound(k))])
     if (mine !== turn.current) return
     if (picture.status === "rejected") {
       setReading(null)
@@ -95,7 +103,7 @@ export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine;
     fill(r)
   }
 
-  function fill(r: Reading) {
+  function fill(r: Scan) {
     const abroad = Boolean(r.country) && r.country !== FRANCE
     setReading(r.name || r.appellation || r.vintage ? r : "failed")
     setErrors({})
@@ -173,7 +181,8 @@ export function WineFormPage({ wine, start = "", cellar, wines }: { wine?: Wine;
 
   return (
     <Page title={wine ? "Modifier le vin" : "Nouvelle bouteille"}>
-      {!wine && <ScanCard state={reading} photo={newPhoto} onPhoto={(f) => void scanLabel(f)} onMore={(f) => void scanLabel(f, true)} />}
+      {!wine && <ScanCard state={reading} again={round > 0} photo={newPhoto} onFilm={setFilm} onPhoto={(f) => void scanLabel([f])} onMore={(f) => void scanLabel([f], true)} />}
+      {film && <LabelCamera what={film} onClose={() => setFilm(null)} onShot={(s) => void scanLabel(s)} onCode={(c) => void scanCode(c)} />}
       <form onSubmit={submit} noValidate className="space-y-6" inert={reading === "busy"}>
         <Field label="Nom du vin" htmlFor="name" error={errors.name}>
           <Input id="name" autoComplete="off" value={w.name} onChange={(e) => set({ name: e.target.value })} {...err("name")} />

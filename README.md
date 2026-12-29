@@ -46,6 +46,15 @@ npm run build
 - `src/lib/label.ts` comprend le texte lu, avec les maisons et châteaux connus de `src/data/houses.ts`.
   Il dit aussi si le nom est sûr (`sure`) ; sinon l'écran demande de le vérifier. Examen sur 99 photos jamais vues : 54 % de fiches entièrement
   justes (nom, année, appellation, producteur). Le lecteur moyen (62 Mo, 4 fois plus lent) a été essayé : presque pas mieux.
+- `src/components/LabelCamera.tsx` filme l'étiquette 2 à 3 secondes ; `src/lib/frames.ts` garde les images les plus nettes et donne les conseils à l'écran.
+  La plus nette est lue d'abord, les autres seulement en cas de doute (2 images en moyenne), puis `src/lib/vote.ts` garde ce qui revient le plus.
+  Sans accès à la caméra, l'appareil photo habituel prend le relais.
+- `src/lib/barcode.ts` lit le code-barres sur l'appareil ([zxing-wasm](https://github.com/Sec-ant/zxing-wasm), MIT). `src/data/barcodes.json`
+  (17 000 bouteilles, Open Food Facts, licence ODbL, `art/barcodes.py`) donne le nom et l'appellation, jamais l'année. Cette base est écrite par des
+  bénévoles : elle corrige une lecture douteuse, elle ne remplace pas une lecture nette.
+- Mesure sur 99 étiquettes déjà vues, avec des images « tenues à la main » simulées : 56 % de fiches entièrement justes avec une image, 63 % avec
+  plusieurs. Quand le code-barres est dans la base (78 sur 99) : 56 % sans lui, 67 % avec. Ces photos viennent de la même base que les codes :
+  la part des bouteilles d'une vraie cave qui s'y trouve reste à mesurer.
 - `src/data/appellations.ts` liste les appellations françaises et leur région.
 
 ## Mettre en ligne (GitHub Pages)

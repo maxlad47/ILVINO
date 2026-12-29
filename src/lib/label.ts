@@ -16,7 +16,7 @@ export type Reading = {
   sure: boolean
 }
 
-function distance(a: string, b: string) {
+export function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
     const next = [i]
@@ -54,7 +54,7 @@ const SMALL = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "
 export const titled = (s: string) =>
   s
     .toLowerCase()
-    .replace(/\bch[aâàäã]teau(x?)(?!\p{L})/gu, "château$1")
+    .replace(/\bch[aâàäãá]teau(x?)(?!\p{L})/gu, "château$1")
     .split(/\s+/)
     .map((w, i) => (i && SMALL.has(w) ? w : w.replace(/(^|[-'’.])(\p{L})/gu, (m, sep: string, c: string, at: number) => (at === 0 && i > 0 && /^[dl]['’]/.test(w) ? m : sep + c.toUpperCase()))))
     .join(" ")
@@ -71,7 +71,7 @@ const clean = (s: string) =>
   castle(s)
     .replace(/(\p{Ll})(\p{Lu}\p{Ll})/gu, "$1 $2")
     // « Chateaw », « hateau », « Chatear » : le mot le plus courant, souvent mal lu.
-    .replace(/^c?h[aâàäã]t[eé]a[uwrnl]?(?=\s|$)/iu, "Château")
+    .replace(/^c?h[aâàäãá]t[eé]a[uwrnl]?(?=\s|$)/iu, "Château")
     .replace(/^(vin|red|white)(rouge|blanc|ros[ée]|wine)$/iu, "$1 $2")
     .replace(/[~·•_]/g, "-")
     .replace(/\b(club|cave|cuv[ée]e|r[ée]serve)(des|du)\b/giu, "$1 $2")
@@ -137,7 +137,7 @@ function joinRows(lines: Read[], rebuild: (l: Line) => Read): Read[] {
   return rows.sort((a, b) => a.pass - b.pass || a.y - b.y)
 }
 
-const squash = (s: string) => normalize(s).replace(/ (et|and) /g, " ").replace(/ /g, "")
+export const squash = (s: string) => normalize(s).replace(/ (et|and) /g, " ").replace(/ /g, "")
 const slips = (length: number) => (length < 6 ? 0 : length < 9 ? 1 : length < 16 ? 2 : 3)
 const letterGap = (a: string, b: string, limit: number) => (Math.abs(a.length - b.length) > limit ? limit + 1 : distance(a, b))
 
@@ -539,3 +539,6 @@ export function understand(raw: Line[], producers: string[] = [], now = new Date
     appellation: vague ? "" : (place?.name ?? ""),
   }
 }
+
+/** Appellation, région et pays d'un nom exact, en France ou ailleurs. */
+export const placeNamed = (name: string) => PLACES.find((p) => p.key === squash(name))?.a

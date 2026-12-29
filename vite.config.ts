@@ -20,12 +20,12 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,woff2,svg,png,webp}"],
         // Le lecteur d'étiquettes est lourd : gardé hors ligne après la première photo.
-        globIgnores: ["**/reader-*", "**/producers-*"],
+        globIgnores: ["**/reader-*", "**/producers-*", "**/barcode-*", "**/barcodes-*"],
         runtimeCaching: [
           {
-            urlPattern: /\/(assets\/(ort-wasm|reader-|producers-)|ocr\/)/,
+            urlPattern: /\/(assets\/(ort-wasm|zxing_reader|reader-|producers-|barcodes?-)|ocr\/)/,
             handler: "CacheFirst",
-            options: { cacheName: "lecteur-2", expiration: { maxEntries: 8 } },
+            options: { cacheName: "lecteur-2", expiration: { maxEntries: 12 } },
           },
         ],
       },
