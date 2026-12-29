@@ -26,7 +26,7 @@ export function Cabinet({ cellar, layout, onOpen }: Props) {
                   slots[i] ? <BottleEnd key={slots[i].key} color={slots[i].wine.color} /> : <EmptySlot key={i} />,
                 )}
               </span>
-              <span className="wood -mt-px flex h-7 items-center justify-between rounded-[3px] px-2.5 text-[13px] leading-none font-semibold text-[#1d120a]">
+              <span className="wood -mt-px flex h-7 items-center justify-between rounded-[3px] px-2.5 text-[13px] leading-5 font-semibold text-[#1d120a]">
                 <span className="truncate">{label}</span>
                 <span className="tabular-nums">{slots.length || ""}</span>
               </span>
