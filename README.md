@@ -7,7 +7,7 @@ Une cave à vin personnelle, installable sur iPhone et ordinateur, utilisable ho
 - **Étape 1**, structure et design system : fait
 - **Étape 2**, Ma cave (meuble, étagères, ajout, dégustation, journal) : fait
 - **Étape 3**, fiche bouteille et statut à garder / à boire / à boire vite : fait
-- Étape 4, carte de France et grandes familles
+- **Étape 4**, carte de France et grandes familles : fait
 - **Étape 5**, lecture d'étiquette : fait, sur l'appareil ou par IA gratuite
 - Étape 6, guide d'achat et alerte d'apogée
 
@@ -22,6 +22,8 @@ npm run build
 
 ## Comment c'est fait
 
+- La carte des vignobles est dessinée par `art/map.py` (contours IGN Admin Express, Licence ouverte) ; ses textes sont dans
+  `src/data/discover.ts`.
 - Les bouteilles sont des images 3D calculées avec Blender : `art/render.py`, puis `art/export.py`.
 - React, TypeScript, Vite, Tailwind, composants shadcn/ui restylés (`src/components/ui`).
 - Les données vivent sur l'appareil (IndexedDB, `src/lib/db.ts`). La synchronisation est facultative.

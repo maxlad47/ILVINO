@@ -1,5 +1,5 @@
 import { AnimatePresence, MotionConfig } from "motion/react"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { Nav } from "@/components/Nav"
 import { Gilding } from "@/components/WineLabel"
 import { Toaster } from "@/components/ui/sonner"
@@ -7,6 +7,7 @@ import { useRoute } from "@/lib/router"
 import { useStore } from "@/lib/store"
 import { BottlePage } from "@/pages/BottlePage"
 import { CellarPage } from "@/pages/CellarPage"
+import { DiscoverPage } from "@/pages/DiscoverPage"
 import { JournalPage } from "@/pages/JournalPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import { ShelfPage, TRAY } from "@/pages/ShelfPage"
@@ -30,10 +31,18 @@ function Content() {
   const { cellar, wines, tastings } = useStore()
   const [, section, id, wineId] = route.split("/")
   // Une étagère s'ouvre par-dessus la cave : même écran, même défilement.
-  const screen = section === "etagere" ? "" : section
+  const screen = section === "etagere" ? "" : section === "decouvrir" ? route : section
 
+  // Un nouvel écran s'ouvre en haut ; un retour retrouve sa place.
+  const seen = useRef({ depth: 0, at: {} as Record<string, number> })
   useEffect(() => {
-    window.scrollTo(0, 0)
+    const { at, depth } = seen.current
+    const now = (window.history.state?.depth as number | undefined) ?? 0
+    seen.current.depth = now
+    window.scrollTo(0, now < depth ? (at[screen] ?? 0) : 0)
+    const note = () => void (at[screen] = window.scrollY)
+    window.addEventListener("scroll", note, { passive: true })
+    return () => window.removeEventListener("scroll", note)
   }, [screen, !cellar])
 
   if (!cellar) return <WelcomePage />
@@ -44,6 +53,8 @@ function Content() {
   if (section === "journal") return <JournalPage tastings={tastings} />
   if (section === "reglages") return <SettingsPage key={JSON.stringify(cellar)} cellar={cellar} />
 
+  if (section === "decouvrir" && id) return <DiscoverPage route={route} wines={wines} />
+
   const shelfOpen = section === "etagere" && (id === TRAY || cellar.shelves.some((s) => s.id === id))
   const wine = shelfOpen && wineId ? wines.find((w) => w.id === wineId && w.bottles.length) : undefined
 
@@ -51,7 +62,7 @@ function Content() {
     <>
       <div inert={shelfOpen}>
         {section === "decouvrir" ? (
-          <SoonPage title="Découvrir" text="La carte des vignobles de France et les grandes familles de vin arriveront ici." />
+          <DiscoverPage route={route} wines={wines} />
         ) : section === "acheter" ? (
           <SoonPage title="Acheter" text="Des idées de domaines par région et par budget arriveront ici." />
         ) : (

@@ -194,6 +194,10 @@ const REGION: Record<string, RegionGuide> = {
   },
 }
 
+/** Principaux cépages d'une région, par couleur. */
+export const regionGrapes = (region: string) =>
+  Object.entries(REGION[region].base).map(([color, entry]) => [color as Color, list(entry.split(" | ")[1])] as const)
+
 /** Sans appellation connue : le service seulement, l'apogée serait une invention. */
 const PLAIN: Record<Color, StyleId> = { rouge: "sud", blanc: "chardonnay", rose: "rose", bulles: "cremant", moelleux: "liquoreux" }
 
