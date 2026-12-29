@@ -1,26 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Titres. */
+/* Titres : capitales gravées, naturellement larges, donc réduites. */
 @font-face {
-  font-family: "Libre Caslon Display";
-  src: url("@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2") format("woff2");
-  size-adjust: 104%;
+  font-family: "Cinzel";
+  src: url("@fontsource/cinzel/files/cinzel-latin-500-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  size-adjust: 80%;
   font-display: swap;
 }
-/* Textes : naturellement large, donc légèrement réduit. */
+/* Textes. */
 @font-face {
-  font-family: "Libre Caslon Text";
-  src: url("@fontsource/libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2") format("woff2");
-  font-weight: 400 500;
-  size-adjust: 92%;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Libre Caslon Text";
-  src: url("@fontsource/libre-caslon-text/files/libre-caslon-text-latin-700-normal.woff2") format("woff2");
-  font-weight: 600 700;
-  size-adjust: 92%;
+  font-family: "Figtree";
+  src: url("@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 900;
   font-display: swap;
 }
 
@@ -44,8 +37,8 @@
 }
 
 @theme inline {
-  --font-display: "Libre Caslon Display", "Big Caslon", Georgia, serif;
-  --font-sans: "Libre Caslon Text", Georgia, serif;
+  --font-display: "Cinzel", "Trajan Pro", Georgia, serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
