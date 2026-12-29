@@ -49,8 +49,8 @@ export function Bottle({
     <div className={cn("@container relative aspect-[400/1376]", className)} aria-hidden>
       <img src={image(`stand-${shape}-${wine.color}`)} alt="" draggable={false} className="absolute inset-0 h-full w-full" />
       <div className={cn("absolute inset-x-[17%] flex flex-col items-center justify-center gap-[2.6cqw] overflow-hidden text-center text-[#24140f]", LABEL[shape])}>
-        <span className={cn("line-clamp-3 pb-[1cqw] font-display font-semibold [overflow-wrap:anywhere]", long ? "text-[8cqw] leading-[1.2]" : "text-[10.5cqw] leading-[1.2]")}>{wine.name}</span>
-        {wine.vintage && <span className="font-display text-[13cqw] leading-none font-medium text-[#6b1022]">{wine.vintage}</span>}
+        <span className={cn("line-clamp-3 pb-[1cqw] [overflow-wrap:anywhere]", long ? "text-[7.6cqw] leading-[1.2]" : "text-[9.6cqw] leading-[1.2]")}>{wine.name}</span>
+        {wine.vintage && <span className="font-display text-[13cqw] leading-none text-[#6b1022]">{wine.vintage}</span>}
         {wine.appellation && <span className="line-clamp-1 text-[5.6cqw] leading-tight">{wine.appellation}</span>}
       </div>
     </div>
